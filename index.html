@@ -753,29 +753,24 @@ addEventListener('keydown',e=>{if(e.key==='Escape')wp.classList.remove('on')});a
    ATURAN: setiap ada update fitur, WAJIB naikkan APP_VER dan ganti isi APP_NEW.
    Popup saat aplikasi dibuka membaca blok ini otomatis. Jangan hapus penanda START/END.
    ================================================================================ */
-const APP_NAME='F7MusicPlayer',APP_VER='1.2.0',APP_NEW=[
- 'Popup awal menampilkan status server: terhubung atau tidak ke website HTML, lengkap dengan detailnya'
+const APP_NAME='F7MusicPlayer',APP_VER='1.2.1',APP_NEW=[
+ 'Popup awal hanya menampilkan status server (terhubung atau tidak), tanpa detail lain'
 ];
 /* @@F7-CHANGELOG-END */
 /* --- Status server (popup awal): hanya 1 request HEAD ke halaman ini, tidak lewat service worker --- */
 const isOff=/offline\.html$/.test(location.pathname),isWeb=/^https?:$/.test(location.protocol)&&!isOff;
 const appKind=()=>window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?'Aplikasi Android (APK)':/electron/i.test(navigator.userAgent)?'Aplikasi Windows (EXE)':'Browser';
 async function srvCheck(){
- const r={src:isOff?'Salinan bawaan aplikasi':isWeb?'Website · '+location.host:'File lokal',net:navigator.onLine?'Online':'Tidak ada jaringan',t:new Date().toLocaleTimeString('id-ID')},c=navigator.connection;
- if(c&&c.effectiveType)r.net+=' · '+c.effectiveType.toUpperCase()+(c.rtt?' · rtt '+c.rtt+' ms':'');
+ const r={up:0},c=null;
  if(isWeb){const t0=performance.now(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),6000);
-  try{const x=await fetch(location.pathname,{method:'HEAD',cache:'no-store',signal:ac.signal});r.up=1;r.ms=Math.round(performance.now()-t0);r.code=x.status;r.ok=x.ok;r.mod=x.headers.get('last-modified');r.srvT=x.headers.get('date')}
-  catch(e){r.err=e&&e.name==='AbortError'?'Waktu habis (lebih dari 6 dtk)':'Server tidak dapat dijangkau (halaman mungkin dari cache)'}
+  try{const x=await fetch(location.pathname,{method:'HEAD',cache:'no-store',signal:ac.signal});r.up=1;r.ok=x.ok}
+  catch(e){}
   clearTimeout(to)}
- else r.err=isOff?'Server tidak terjangkau saat aplikasi dibuka, memakai salinan bawaan':'Tidak dibuka dari website';
  return r}
 function srvRender(el,r){el.textContent='';const add=(k,v,cl)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='sr';a.textContent=k;b.textContent=v;if(cl)b.className=cl;d.append(a,b);el.append(d)};
  if(!r)return add('Status','● Memeriksa server…','w');
  add('Status',r.up?(r.ok?'● Terhubung ke server':'● Terhubung, server membalas error'):'● Tidak terhubung',r.up&&r.ok?'g':'e');
- add('Sumber halaman',r.src);
- if(r.up)add('Respons','HTTP '+r.code+' · '+r.ms+' ms');else add('Penyebab',r.err);
- if(r.mod)add('Update di server',new Date(r.mod).toLocaleString('id-ID'));else if(r.srvT)add('Waktu server',new Date(r.srvT).toLocaleTimeString('id-ID'));
- add('Jaringan',r.net);add('Dibuka sebagai',appKind());add('Dicek pukul',r.t)}
+}
 (()=>{const p=document.createElement('div');p.id='f7pop';
  p.innerHTML='<div class="bx" role="dialog" aria-label="Info versi"><h2></h2><span class="v"></span><div class="n">Update di versi ini:</div><ul></ul><div class="sv"><div class="svr"></div><button class="rc">Periksa ulang</button></div><button class="go">Mulai</button></div>';
  p.querySelector('h2').textContent=APP_NAME;p.querySelector('.v').textContent='Versi '+APP_VER;
@@ -804,4 +799,4 @@ async function demoTrack(){
 })();
 </script>
 </body>
-</html>
+                                                                                          </html>

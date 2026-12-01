@@ -211,6 +211,18 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 #f7pop .g{color:#7ee787}#f7pop .e{color:#ff8a80}#f7pop .w{color:#ffd479}
 #f7pop .rc{width:auto;padding:5px 12px;margin-top:6px;font-size:12px;font-weight:500;background:rgba(255,255,255,.14)}
 @keyframes f7in{from{opacity:0}}
+
+/* === Popup progres render === */
+#rprog{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.5);opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+#rprog.on{opacity:1;visibility:visible;transition:opacity .15s}
+#rprog .bx{width:min(300px,calc(100vw - 40px));padding:20px;border-radius:24px;background:#1d3048;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 20px 50px rgba(0,0,0,.45);color:#fff}
+#rprog h3{font-size:17px;font-weight:700;margin-bottom:14px}
+#rprog .pb{height:8px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+#rprog .pb b{display:block;height:100%;width:0;border-radius:99px;background:#fff}
+#rprog .rr{display:flex;justify-content:space-between;margin:10px 0 16px;font-size:13px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+#rprog .rr span:first-child{color:#fff;font-weight:600}
+#rprog button{width:100%;padding:11px;border-radius:99px;background:rgba(255,255,255,.22);font-weight:600;font-size:14px}
+#rprog button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -264,6 +276,7 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div class="lb">Fade out <b id="fv1">0</b> dtk</div><input type="range" id="fo" min="0" max="8" step=".5" value="0">
 
 </div></section>
+<div id="rprog"><div class="bx" role="dialog" aria-label="Progres render"><h3 id="rpt">Merender video</h3><div class="pb"><b id="rpb"></b></div><div class="rr"><span id="rpp">0%</span><span id="rpe">Menghitung…</span></div><button id="rpc">Batalkan</button></div></div>
 <div id="toast"></div>
 <input type="file" id="fSong" accept="audio/*">
 <input type="file" id="fCover" accept="image/*">
@@ -365,8 +378,7 @@ $('#fSong').onchange=e=>{
 };
 $('#fCover').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||cur<0)return;
-  const s=songs[cur];s.cover=f;s.lay=null;await save(s);
-  await bakeCover(s);toast('Cover diganti');lyShow('c');
+  const s=songs[cur];s.cover=f;s.lay=null;lyShow('c');toast('Cover diganti');bakeCover(s);save(s);
 };
 function applyBg(f){
   if(bgUrl)URL.revokeObjectURL(bgUrl);
@@ -375,7 +387,7 @@ function applyBg(f){
 }
 $('#fBg').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  bgSrc=f;bgLay=null;await bakeBg();tx('kv','readwrite',o=>o.put(f,'bg'));toast('Background diganti');lyShow('b');
+  bgSrc=f;bgLay=null;lyShow('b');toast('Background diganti');bakeBg();tx('kv','readwrite',o=>o.put(f,'bg'));
 };
 
 let rendering=false,bgImg=null,ac,an,fd,srcN,stm,fg;
@@ -519,17 +531,17 @@ const doRender=async()=>{
   const rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:Math.round(Math.min(2e7,Math.max(3e6,6e6*RSW*RSH*RSF/(720*1280*30))))}),ch=[];
   rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
   const name=songs[cur].name.replace(/[\\/:*?"<>|]/g,'').trim()||'video';
-  BGC=mkBG();rendering=true;a.pause();a.currentTime=getT()[0];
+  BGC=mkBG();rendering=true;rpOpen();a.pause();a.currentTime=getT()[0];
   await new Promise(done=>{
     rec.onstop=done;
     a.addEventListener('ended',()=>{if(rec.state!=='inactive')rec.stop()},{once:true});
     rec.start(500);a.play();
     const t0=performance.now();let last=0;
-    (function f(){if(rec.state==='inactive')return;if(a.currentTime>=getT()[1]-.03){a.pause();rec.stop();return}const t=(performance.now()-t0)/1000;frame(x,t);
-      if(t-last>1){last=t;toast('Merender video… '+fmt(a.currentTime)+' / '+fmt(a.duration)+' (jangan tutup atau pindah tab)')}
+    (function f(){if(rec.state==='inactive')return;if(RC||a.currentTime>=getT()[1]-.03){a.pause();rec.stop();return}const t=(performance.now()-t0)/1000;frame(x,t);
+      if(t-last>.25){last=t;const T=getT(),p=(a.currentTime-T[0])/(T[1]-T[0]);rpSet(p,(T[1]-a.currentTime)/(a.playbackRate||1))}
       requestAnimationFrame(f)})();
   });
-  BGC=null;rendering=false;try{fg.disconnect(dest)}catch(e){}
+  BGC=null;rendering=false;try{fg.disconnect(dest)}catch(e){}rpClose();if(RC){toast('Render dibatalkan');return}
   try{await dl.save({filename:name+'.'+(mt.startsWith('video/mp4')?'mp4':'webm'),data:new Blob(ch,{type:mt.split(';')[0]})});toast('Video siap disimpan')}
   catch(e){toast(e&&e.code==='declined'?'Penyimpanan dibatalkan':'Video gagal disimpan')}
 };
@@ -586,7 +598,7 @@ async function fastRender(dl){
  if(!window.Mp4Muxer)return false;
  const SR=44100,W=RSW,H=RSH,FPS=RSF,vc={codec:'avc1.64002A',width:W,height:H,bitrate:Math.round(Math.min(2e7,Math.max(2.5e6,5e6*W*H*FPS/(720*1280*30)))),framerate:FPS},ac2={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:160000};
  try{if(!(await VideoEncoder.isConfigSupported(vc)).supported||!(await AudioEncoder.isConfigSupported(ac2)).supported)return false}catch(e){return false}
- const s=songs[cur];if(!s)return false;closeSheet();closeSt();toast('Render cepat dimulai…');
+ const s=songs[cur];if(!s)return false;closeSheet();closeSt();rpOpen('cepat');
  const sv=[LV.slice(),VV.slice(),TR.slice()];
  try{
   const[t0,t1]=getT(),sp=a.playbackRate,buf=await new OfflineAudioContext(2,1,SR).decodeAudioData(await s.blob.arrayBuffer()),
@@ -597,25 +609,25 @@ async function fastRender(dl){
   let err=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e}),ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});
   ve.configure(vc);ae.configure(ac2);
   for(let i=0;i<N;i+=4096){const n=Math.min(4096,N-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n),0);d.set(R.subarray(i,i+n),n);
-   const ad=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/SR*1e6),data:d});ae.encode(ad);ad.close();if(ae.encodeQueueSize>20)await tick0()}
+   const ad=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/SR*1e6),data:d});ae.encode(ad);ad.close();if(ae.encodeQueueSize>20)await tick0();if(RC)throw 0}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');BGC=mkBG();
   const ST=document.createElement('canvas');ST.width=W;ST.height=H;frame(ST.getContext('2d'),0,1);
   const NF=2048,wn=new Float64Array(NF).map((_,i)=>.42-.5*Math.cos(2*Math.PI*i/NF)+.08*Math.cos(4*Math.PI*i/NF)),re=new Float64Array(NF),im=new Float64Array(NF),FD=new Float32Array(NF/2);
-  OFF={fd:FD,sr:SR,d:a.duration||0,cp:0};SD=null;AG=null;const total=Math.ceil(od*FPS);
+  OFF={fd:FD,sr:SR,d:a.duration||0,cp:0};SD=null;AG=null;const total=Math.ceil(od*FPS);RP0=performance.now();
   for(let fr=0;fr<total;fr++){const t=fr/FPS,c=Math.min(N,Math.floor(t*SR));
    for(let i=0;i<NF;i++){const k=c-NF+i;re[i]=(k>=0&&k<N?(L[k]+R[k])*.5:0)*wn[i];im[i]=0}
    fft(re,im);for(let k=0;k<NF/2;k++)FD[k]=20*Math.log10(Math.hypot(re[k],im[k])/NF+1e-12);
    step(1000/FPS);OFF.cp=t0+t*sp;x.drawImage(ST,0,0);frame(x,t,2);
    const vf=new VideoFrame(cv,{timestamp:Math.round(t*1e6),duration:Math.round(1e6/FPS)});ve.encode(vf,{keyFrame:fr%60===0});vf.close();
    while(ve.encodeQueueSize>12)await Promise.race([new Promise(r=>ve.addEventListener('dequeue',r,{once:true})),new Promise(r=>setTimeout(r,50))]);
-   if(err)throw err;if(fr%20===0){toast('Render cepat '+W+'×'+H+' '+FPS+'fps… '+Math.round(fr/total*100)+'%');await tick0()}}
-  await ve.flush();await ae.flush();mux.finalize();
+   if(err)throw err;if(RC)throw 0;if(fr%10===0){const p=fr/total;rpSet(p,p>.03?(performance.now()-RP0)/1000*(1-p)/p:null);await tick0()}}
+  rpSet(1,null,'Menyelesaikan…');$('#rpc').disabled=true;await ve.flush();await ae.flush();mux.finalize();
   const name=s.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'video';
   try{await dl.save({filename:name+'.mp4',data:new Blob([mux.target.buffer],{type:'video/mp4'})});toast('Video siap disimpan')}
   catch(e){toast(e&&e.code==='declined'?'Penyimpanan dibatalkan':'Video gagal disimpan')}
   return true;
- }catch(e){toast('Render cepat gagal, memakai mode biasa');return false}
- finally{OFF=null;BGC=null;LV=sv[0];VV=sv[1];TR=sv[2];SD=null}
+ }catch(e){if(RC){toast('Render dibatalkan');return true}toast('Render cepat gagal, memakai mode biasa');return false}
+ finally{rpClose();OFF=null;BGC=null;LV=sv[0];VV=sv[1];TR=sv[2];SD=null}
 }
 addEventListener('resize',()=>{if(cur>=0)marquee(songs[cur].name);else marquee('Belum ada lagu')});
 
@@ -713,12 +725,20 @@ if('serviceWorker' in navigator&&location.protocol==='https:'&&!/offline\.html$/
 const DEMO_NAME='Demo Beat Synth Track [Preview] - ketuk + untuk memuat lagumu',DEMO_ART='DEMO REMIX';
 let bgSrc=null,bgLay=null,lyT=null,lyK=0,lyD=null,lyq=0,lyt=0;
 const LY={x:.5,y:.5,z:1,img:null},lyc=$('#lyc'),lyx=lyc.getContext('2d'),lcM=new WeakMap();
-const loadImg=b=>b&&lcM.has(b)?Promise.resolve(lcM.get(b)):new Promise(r=>{if(!b)return r(null);const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);lcM.set(b,i);r(i)};i.onerror=()=>{URL.revokeObjectURL(u);r(null)};i.src=u});
+/* Decode di luar thread utama + perkecil sekali (maks 2048px) agar preview & bake cepat */
+async function decodeImg(b){
+  let s=null;try{s=await createImageBitmap(b)}catch(e){}
+  if(!s){s=await new Promise(r=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);r(i)};i.onerror=()=>{URL.revokeObjectURL(u);r(null)};i.src=u});if(!s)return null}
+  const w=s.naturalWidth||s.width,h=s.naturalHeight||s.height,k=Math.min(1,2048/Math.max(w,h)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(s,0,0,c.width,c.height);if(s.close)s.close();
+  c.naturalWidth=c.width;c.naturalHeight=c.height;return c}
+const loadImg=b=>{if(!b)return Promise.resolve(null);let p=lcM.get(b);if(!p){p=decodeImg(b);lcM.set(b,p)}return p};
 function lyPaint(x,im,w,h,l){const sc=Math.max(w/im.naturalWidth,h/im.naturalHeight)*l.z,dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;x.fillStyle='#000';x.fillRect(0,0,w,h);x.drawImage(im,(w-dw)*l.x,(h-dh)*l.y,dw,dh)}
 const toB=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 async function bakeCover(s){const im=await loadImg(s.cover);if(!im)return;const c=document.createElement('canvas');c.width=c.height=1024;lyPaint(c.getContext('2d'),im,1024,1024,s.lay||{x:.5,y:.5,z:1});
- const b=await toB(c,.92);if(!b)return;const o=s.coverUrl;s.coverUrl=URL.createObjectURL(b);if(songs[cur]===s)$('#art').src=s.coverUrl;if(o)setTimeout(()=>URL.revokeObjectURL(o),2000)}
-async function bakeBg(){const im=await loadImg(bgSrc);if(!im)return;const c=document.createElement('canvas');c.width=540;c.height=960;lyPaint(c.getContext('2d'),im,540,960,bgLay||{x:.5,y:.5,z:1});const b=await toB(c,.9);if(b)applyBg(b)}
+ const b=await toB(c,.88);if(!b)return;const o=s.coverUrl;s.coverUrl=URL.createObjectURL(b);if(songs[cur]===s)$('#art').src=s.coverUrl;if(o)setTimeout(()=>URL.revokeObjectURL(o),2000)}
+async function bakeBg(){const im=await loadImg(bgSrc);if(!im)return;const c=document.createElement('canvas');c.width=540;c.height=960;lyPaint(c.getContext('2d'),im,540,960,bgLay||{x:.5,y:.5,z:1});const b=await toB(c,.85);if(b)applyBg(b)}
 function lyDraw(){if(LY.img)lyPaint(lyx,LY.img,lyc.width,lyc.height,LY);$('#lzv').textContent=LY.z.toFixed(1)+'×'}
 const lyQ=()=>{if(!lyq)lyq=requestAnimationFrame(()=>{lyq=0;lyDraw()})};
 async function lyOpen(t){lyT=t;const k=++lyK;$('#lyC').classList.toggle('on',t==='c');$('#lyB').classList.toggle('on',t==='b');
@@ -749,12 +769,21 @@ ws.onchange=()=>{try{localStorage.setItem('mpWS',String(WS))}catch(e){}};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#wvP,.wave'))wp.classList.remove('on')});
 addEventListener('keydown',e=>{if(e.key==='Escape')wp.classList.remove('on')});addEventListener('resize',()=>wp.classList.remove('on'));
 
+/* ===== Popup progres render (persen, sisa waktu, batal) ===== */
+let RC=0,RP0=0;const rpEl=$('#rprog');
+const fmtE=s=>{s=Math.ceil(s);return s>=60?Math.floor(s/60)+' mnt '+String(s%60).padStart(2,'0')+' dtk':s+' dtk'};
+function rpOpen(t){RC=0;RP0=performance.now();$('#rpt').textContent=t?'Merender video · '+t:'Merender video';$('#rpc').disabled=false;rpSet(0,null);rpEl.classList.add('on')}
+function rpClose(){rpEl.classList.remove('on')}
+function rpSet(p,eta,label){p=Math.max(0,Math.min(1,p||0));$('#rpb').style.width=p*100+'%';$('#rpp').textContent=Math.floor(p*100)+'%';$('#rpe').textContent=label||(eta==null?'Menghitung…':'Sisa ± '+fmtE(eta))}
+$('#rpc').onclick=()=>{RC=1;$('#rpc').disabled=true;$('#rpe').textContent='Membatalkan…'};
+
 /* @@F7-CHANGELOG-START ==========================================================
    ATURAN: setiap ada update fitur, WAJIB naikkan APP_VER dan ganti isi APP_NEW.
    Popup saat aplikasi dibuka membaca blok ini otomatis. Jangan hapus penanda START/END.
    ================================================================================ */
-const APP_NAME='F7MusicPlayer',APP_VER='1.2.1',APP_NEW=[
- 'Popup awal hanya menampilkan status server (terhubung atau tidak), tanpa detail lain'
+const APP_NAME='F7MusicPlayer',APP_VER='1.2.2',APP_NEW=[
+ 'Render video kini menampilkan popup progres (persen, sisa waktu) dan bisa dibatalkan',
+ 'Atur foto cover/background lebih cepat saat pertama kali memasukkan foto'
 ];
 /* @@F7-CHANGELOG-END */
 /* --- Status server (popup awal): hanya 1 request HEAD ke halaman ini, tidak lewat service worker --- */
@@ -799,4 +828,4 @@ async function demoTrack(){
 })();
 </script>
 </body>
-                                                                                          </html>
+</html>

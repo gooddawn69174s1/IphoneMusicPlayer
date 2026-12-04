@@ -235,7 +235,26 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 #gart{position:absolute;background-size:100% 100%;background-repeat:no-repeat;opacity:.8;pointer-events:none}
 #artEdge{position:absolute;left:7.46cqw;top:7.46cqw;width:85.08cqw;height:85.08cqw;border-radius:3.6cqw;pointer-events:none;box-shadow:inset 0 0 calc(var(--mf,3)*1.5cqw) calc(var(--mf,3)*.3cqw) var(--edge,transparent)}
 #gbg.img{filter:blur(var(--gb,34px)) saturate(1.5)}
+#vsx[hidden],#vcR[hidden],#vbR[hidden]{display:none}
+#studio .vsn{font-size:11px;color:rgba(255,255,255,.5);line-height:1.45;margin-top:8px}
 #studio .fx{margin:2px 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.14)}
+
+/* === Popup Kecepatan & Fade === */
+#spanel{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));right:66px;width:min(300px,calc(100vw - 84px));max-height:calc(100dvh - 28px);overflow:auto;padding:16px;border-radius:24px;background:rgba(26,38,58,.97);z-index:7;opacity:0;visibility:hidden;transform:translateX(8px) scale(.97);transform-origin:top right;transition:opacity .16s,transform .16s,visibility 0s .16s;font-size:13px;color:rgba(255,255,255,.92);scrollbar-width:none;contain:content}
+#spanel.on{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s}
+#spanel::after{display:none}
+#spanel .gh{margin-bottom:2px}#spanel .gh b{font-size:17px}
+#spanel .ch.lg{box-shadow:inset 0 1px 0 rgba(255,255,255,.3);background:rgba(255,255,255,.14)}
+#spanel .ch.lg::before,#spanel .ch.lg::after{display:none}
+#spanel .ch.on{background:rgba(255,255,255,.34)}
+#spanel input[type=range]{width:100%;accent-color:#fff}
+#spanel .bpx{margin-top:14px;padding-top:4px;border-top:1px solid rgba(255,255,255,.14)}
+#spanel .bpg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#spanel .bpg label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:rgba(255,255,255,.6);min-width:0}
+#spanel .bpg input{width:100%;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:14px;user-select:text;font-variant-numeric:tabular-nums}
+#spanel .bpg input::placeholder{color:rgba(255,255,255,.4)}
+#spanel .bpn{font-size:11px;color:rgba(255,255,255,.5);line-height:1.45}
+#spanel .ch:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -269,6 +288,7 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div id="tools">
 <button class="sbtn lg r1" id="aSong" aria-label="Tambah lagu"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17.5V5.5L16 4v3.5"/><circle fill="none" stroke="currentColor" stroke-width="1.8" cx="6.6" cy="17.8" r="2.4"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M18 13.5v6M15 16.5h6"/></svg></button>
 <button class="sbtn lg r2" id="aRen" aria-label="Render video"><svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7h9q1.5 0 1.5 1.5v7q0 1.5-1.5 1.5h-9Q3 17 3 15.5v-7Q3 7 4.5 7ZM15 11.2l5.2-3v7.6l-5.2-3"/></svg></button>
+<button class="sbtn lg" id="aSpd" aria-label="Kecepatan dan fade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5a8 8 0 1 1 16 0"/><path d="M12 17.5l3.8-5"/><circle cx="12" cy="17.5" r="1.1" fill="currentColor"/></svg></button>
 <button class="sbtn lg" id="sbtn" aria-label="Studio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg></button>
 </div>
 <section id="rpanel" class="lg" aria-label="Render video"><div class="gh"><b>Render video</b></div>
@@ -279,6 +299,15 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div class="lb">Resolusi</div><div class="rw" id="rRes"><button class="ch lg" data-w="540">540p</button><button class="ch lg on" data-w="720">720p</button><button class="ch lg" data-w="1080">1080p</button></div>
 <div class="lb">FPS</div><div class="rw" id="rFps"><button class="ch lg" data-f="24">24</button><button class="ch lg on" data-f="30">30</button><button class="ch lg" data-f="60">60</button></div>
 <button class="ch lg" id="rGo">Mulai render</button></section>
+<section id="spanel" class="lg" aria-label="Kecepatan dan fade"><div class="gh"><b>Kecepatan &amp; Fade</b></div>
+<div class="lb">Kecepatan (ketik 0.25 – 3) <b id="spp">+0.0 semiton</b></div><div class="rw"><span class="ch lg" style="display:inline-flex;align-items:center;gap:3px"><input id="spv" type="text" inputmode="decimal" value="1.00" aria-label="Kecepatan" style="width:54px;text-align:right;background:none;border:0;outline:0;color:#fff;font:inherit;user-select:text">×</span><button class="ch lg" id="sp1">Normal</button></div>
+<div class="lb">Fade in <b id="fv0">0</b> dtk</div><input type="range" id="fi" min="0" max="8" step=".5" value="0">
+<div class="lb">Fade out <b id="fv1">0</b> dtk</div><input type="range" id="fo" min="0" max="8" step=".5" value="0">
+<div class="bpx"><div class="lb">Atur sesuai BPM <b id="bpr"></b></div>
+<div class="bpg"><label>BPM asli lagu<input id="bo" type="text" inputmode="decimal" placeholder="mis. 120" aria-label="BPM asli lagu"></label><label>BPM tujuan<input id="bt" type="text" inputmode="decimal" placeholder="mis. 128" aria-label="BPM tujuan"></label></div>
+<div class="rw"><button class="ch lg" id="bdet">Deteksi BPM</button><button class="ch lg" id="btap" aria-label="Ketuk sesuai ketukan lagu">Tap</button><button class="ch lg" id="bh" aria-label="BPM tujuan dibagi dua">÷2</button><button class="ch lg" id="bd" aria-label="BPM tujuan dikali dua">×2</button><button class="ch lg on" id="bap">Terapkan</button></div>
+<div class="bpn">Kecepatan = BPM tujuan ÷ BPM asli. ÷2 / ×2 mengubah BPM tujuan. Jika deteksi kurang pas, ketuk “Tap” mengikuti ketukan lagu atau isi BPM asli manual. Pitch ikut berubah sesuai kecepatan.</div></div>
+</section>
 <section id="studio" class="lg" aria-label="Studio"><div class="sc"><div class="gh"><b>Studio</b><button class="ch lg" id="sx">Selesai</button></div>
 <div class="fx"><div class="lb">Leburan cover <b id="mfv"></b></div><input type="range" id="mfS" min="0" max="8" step=".5"><div class="lb">Blur kaca (kecil = transparan) <b id="gbv"></b></div><input type="range" id="gbS" min="16" max="60" step="1"></div>
 <div class="lb">Foto &amp; tata letak</div>
@@ -287,10 +316,11 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div class="lb" id="lyn"></div>
 <div id="lyp"><canvas id="lyc" width="300" height="300"></canvas><div class="lb">Zoom <b id="lzv">1.0×</b></div><input type="range" id="lz" min="1" max="4" step=".02" value="1"><div class="rw"><button class="ch lg" id="lyR">Reset posisi</button></div></div>
 
-<div class="lb">Kecepatan (ketik 0.25 – 3) <b id="spp">+0.0 semiton</b></div><div class="rw"><span class="ch lg" style="display:inline-flex;align-items:center;gap:3px"><input id="spv" type="text" inputmode="decimal" value="1.00" aria-label="Kecepatan" style="width:54px;text-align:right;background:none;border:0;outline:0;color:#fff;font:inherit;user-select:text">×</span><button class="ch lg" id="sp1">Normal</button></div>
-<div class="lb">Fade in <b id="fv0">0</b> dtk</div><input type="range" id="fi" min="0" max="8" step=".5" value="0">
-<div class="lb">Fade out <b id="fv1">0</b> dtk</div><input type="range" id="fo" min="0" max="8" step=".5" value="0">
 
+<div id="vsx" class="fx" hidden><div class="lb">Video: mulai dari detik ke-berapa</div>
+<div id="vcR" hidden><div class="lb">Video cover mulai <b id="vcv">0.0</b> dtk</div><input type="range" id="vcS" min="0" max="10" step=".1" value="0"></div>
+<div id="vbR" hidden><div class="lb">Video background mulai <b id="vbv">0.0</b> dtk</div><input type="range" id="vbS" min="0" max="10" step=".1" value="0"></div>
+<div class="vsn">Video mengikuti posisi lagu: memundurkan lagu ikut memundurkan video (kembali ke titik mulai di atas saat lagu diulang dari awal).</div></div>
 </div></section>
 <div id="rprog"><div class="bx" role="dialog" aria-label="Progres render"><h3 id="rpt">Merender video</h3><div class="pb"><b id="rpb"></b></div><div class="rr"><span id="rpp">0%</span><span id="rpe">Menghitung…</span></div><button id="rpc">Batalkan</button></div></div>
 <div id="toast"></div>
@@ -312,7 +342,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 
 function openDB(){return new Promise(r=>{try{const q=indexedDB.open('musicplayer',1);q.onupgradeneeded=()=>{q.result.createObjectStore('songs',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 function tx(store,mode,fn){return new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>r(q?q.result:null);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})}
-const save=s=>tx('songs','readwrite',o=>o.put({id:s.id,name:s.name,blob:s.blob,cover:s.cover,artist:s.artist,trim:s.trim,coverV:s.coverV,ne:s.ne}));
+const save=s=>tx('songs','readwrite',o=>o.put({id:s.id,name:s.name,blob:s.blob,cover:s.cover,artist:s.artist,trim:s.trim,coverV:s.coverV,ne:s.ne,bpm:s.bpm,vsC:s.vsC}));
 
 function hydrate(r){songs.push({...r,url:URL.createObjectURL(r.blob),coverUrl:r.cover?URL.createObjectURL(r.cover):null})}
 
@@ -389,7 +419,7 @@ $('#fSong').onchange=e=>{
   songs.forEach(o=>{URL.revokeObjectURL(o.url);if(o.coverUrl&&o!==kp)URL.revokeObjectURL(o.coverUrl);if(o.coverVUrl&&o!==kp)URL.revokeObjectURL(o.coverVUrl)});
   songs=[];cur=-1;
   hydrate({id:Date.now(),name:kn?p.name:f.name.replace(/\.[^.]+$/,''),blob:f,cover:null});
-  if(p){const n=songs[0];if(kn)n.ne=1;if(p.artist&&p.artist!==DEMO_ART)n.artist=p.artist;if(kp){n.cover=kp.cover;n.coverUrl=kp.coverUrl;n.coverV=kp.coverV;n.coverVUrl=kp.coverVUrl;n.lay=kp.lay}}
+  if(p){const n=songs[0];if(kn)n.ne=1;if(p.artist&&p.artist!==DEMO_ART)n.artist=p.artist;if(kp){n.cover=kp.cover;n.coverUrl=kp.coverUrl;n.coverV=kp.coverV;n.coverVUrl=kp.coverVUrl;n.lay=kp.lay;n.vsC=kp.vsC}}
   select(0,true);toast('Lagu dimuat');
 };
 $('#fCover').onchange=async e=>{
@@ -623,7 +653,7 @@ const mv=e=>{if(dr===null||!a.duration)return;const r=ov.getBoundingClientRect()
 ov.onpointerdown=e=>{if(!a.duration)return;const r=ov.getBoundingClientRect(),p=(e.clientX-r.left)/r.width*a.duration,[t0,t1]=getT();dr=Math.abs(p-t0)<Math.abs(p-t1)?0:1;ov.setPointerCapture(e.pointerId);mv(e)};ov.onpointermove=mv;ov.onpointerup=()=>dr=null;
 $('#s0').onclick=()=>{const t=getT().slice();t[0]=Math.min(a.currentTime,t[1]-1);setT(t)};$('#s1').onclick=()=>{const t=getT().slice();t[1]=Math.max(a.currentTime,t[0]+1);setT(t)};
 $('#sr').onclick=()=>{if(cur<0)return;delete songs[cur].trim;draw();persist()};
-const SP=$('#spv'),setSp=v=>{a.preservesPitch=a.mozPreservesPitch=a.webkitPreservesPitch=false;a.defaultPlaybackRate=v;a.playbackRate=v;const st=12*Math.log2(v);$('#spp').textContent=(st>=0?'+':'')+st.toFixed(1)+' semiton'};
+const SP=$('#spv'),setSp=v=>{a.preservesPitch=a.mozPreservesPitch=a.webkitPreservesPitch=false;a.defaultPlaybackRate=v;a.playbackRate=v;const st=12*Math.log2(v);$('#spp').textContent=(st>=0?'+':'')+st.toFixed(1)+' semiton';bpSync();try{vidAlign(true)}catch(e){}};
 const parseSp=t=>{const v=parseFloat(String(t).replace(',','.'));return isFinite(v)&&v>=.25&&v<=3?v:null};
 SP.oninput=()=>{const v=parseSp(SP.value);if(v)setSp(v)};
 SP.onchange=SP.onblur=()=>{const v=parseSp(SP.value)||Math.min(3,Math.max(.25,parseFloat(String(SP.value).replace(',','.'))||1));SP.value=v.toFixed(2);setSp(v)};
@@ -634,7 +664,7 @@ $('#fi').oninput=e=>{FI=+e.target.value;$('#fv0').textContent=FI};$('#fo').oninp
 setInterval(()=>{if(cur<0||a.paused)return;const c=a.currentTime,[t0,t1]=getT();
  if(!rendering){if(c<t0-.05)a.currentTime=t0;else if(c>=t1-.03){if(loopOn||songs.length<2){a.currentTime=t0;if(!loopOn&&a.duration-t1<.1)a.pause()}else select((cur+1)%songs.length,true)}}
  if(fg&&(FI>0||FO>0||fg.gain.value<.999)){let g=1;if(FI>0)g=Math.min(g,(c-t0)/FI);if(FO>0)g=Math.min(g,(t1-c)/FO);fg.gain.setTargetAtTime(Math.max(0,Math.min(1,g)),ac.currentTime,.03)}},60);
-const stu=$('#studio'),openSt=()=>{stu.classList.add('on');$('#shade').classList.add('on')},closeSt=()=>{stu.classList.remove('on');$('#shade').classList.remove('on')};
+const stu=$('#studio'),openSt=()=>{stu.classList.add('on');$('#shade').classList.add('on');vsUI()},closeSt=()=>{stu.classList.remove('on');$('#shade').classList.remove('on')};
 $('#sbtn').onclick=openSt;$('#sx').onclick=closeSt;$('#shade').addEventListener('click',closeSt);
 
 a.addEventListener('loadedmetadata',()=>{if(rp.classList.contains('on'))draw()});
@@ -677,7 +707,7 @@ async function fastRender(dl){
    for(let i=0;i<NF;i++){const k=c-NF+i;re[i]=(k>=0&&k<N?(L[k]+R[k])*.5:0)*wn[i];im[i]=0}
    fft(re,im);for(let k=0;k<NF/2;k++)FD[k]=20*Math.log10(Math.hypot(re[k],im[k])/NF+1e-12);
    step(1000/FPS);OFF.cp=t0+t*sp;
-   if(hasV){await Promise.all([RVb&&seekQ(RVb,t),RVc&&seekQ(RVc,t)]);if(RVb)tinyPaint(BVR,RVb,BV.lay);frame(x,t,0)}else{x.drawImage(ST,0,0);frame(x,t,2)}
+   if(hasV){await Promise.all([RVb&&seekQ(RVb,t+(BV&&BV.off||0)),RVc&&seekQ(RVc,t+(s.vsC||0))]);if(RVb)tinyPaint(BVR,RVb,BV.lay);frame(x,t,0)}else{x.drawImage(ST,0,0);frame(x,t,2)}
    const vf=new VideoFrame(cv,{timestamp:Math.round(t*1e6),duration:Math.round(1e6/FPS)});ve.encode(vf,{keyFrame:fr%60===0});vf.close();
    while(ve.encodeQueueSize>12){await Promise.race([new Promise(r=>ve.addEventListener('dequeue',r,{once:true})),new Promise(r=>setTimeout(r,50))]);if(err||RC)break;if(performance.now()-LO>12000)throw STALL}
    if(err)throw err;if(RC)throw 0;if(fr%10===0){const p=fr/total;rpSet(p,p>.03?(performance.now()-RP0)/1000*(1-p)/p:null);await tick0()}}
@@ -745,10 +775,69 @@ $('#artist').onclick=()=>editField($('#artist'),'a',()=>songs[cur].artist||'',v=
 
 
 const rp=$('#rpanel'),closeR=()=>rp.classList.remove('on');let RB=0;
-$('#aRen').onclick=()=>{closeSt();rp.classList.toggle('on');if(rp.classList.contains('on'))draw()};
+$('#aRen').onclick=()=>{closeSt();closeSp();rp.classList.toggle('on');if(rp.classList.contains('on'))draw()};
 $('#rGo').onclick=async()=>{if(RB)return;RB=1;closeR();let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}try{await doRender()}finally{RB=0;try{wl&&wl.release()}catch(e){}}};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#rpanel,#aRen'))closeR()});
 $('#sbtn').addEventListener('click',closeR);
+
+/* ===== Popup Kecepatan & Fade + atur kecepatan sesuai BPM ===== */
+const sp=$('#spanel'),closeSp=()=>sp.classList.remove('on');
+$('#aSpd').onclick=()=>{closeSt();closeR();sp.classList.toggle('on');if(sp.classList.contains('on'))bpLoad()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#spanel,#aSpd'))closeSp()});
+$('#sbtn').addEventListener('click',closeSp);
+function bpv(t){const v=parseFloat(String(t).replace(',','.'));return isFinite(v)&&v>=30&&v<=300?v:null}
+function bpf(v){return String(Math.round(v*10)/10)}
+function bpSync(){const o=bpv($('#bo').value),v=parseSp($('#spv').value)||1;
+ $('#bpr').textContent=o?'sekarang '+bpf(o*v)+' BPM':'';
+ if(o&&document.activeElement!==$('#bt'))$('#bt').value=bpf(o*v)}
+function bpLoad(){const s=songs[cur];$('#bo').value=s&&s.bpm?bpf(s.bpm):'';if(!(s&&s.bpm))$('#bt').value='';bpSync()}
+function bpSet(o){const s=songs[cur];if(!s)return;s.bpm=o||undefined;persist()}
+function bpApply(){const o=bpv($('#bo').value),t=bpv($('#bt').value);
+ if(!o)return toast('Isi BPM asli dulu atau tekan Deteksi BPM');if(!t)return toast('BPM tujuan tidak valid (30 – 300)');
+ let v=t/o;if(v<.25||v>3){v=Math.min(3,Math.max(.25,v));toast('Dibatasi 0.25× – 3×')}
+ $('#spv').value=v.toFixed(3);setSp(v);$('#bt').value=bpf(o*v)}
+$('#bo').oninput=()=>{bpSet(bpv($('#bo').value));bpSync()};
+$('#bt').onkeydown=$('#bo').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();bpApply()}};
+$('#bt').onchange=()=>{if(bpv($('#bo').value)&&bpv($('#bt').value))bpApply()};
+$('#bap').onclick=bpApply;
+function bpMul(k){const o=bpv($('#bo').value);if(!o)return toast('Isi BPM asli dulu atau tekan Deteksi BPM');
+ const cu=bpv($('#bt').value)||o*(parseSp($('#spv').value)||1),n=cu*k;if(n<30||n>300)return toast('BPM tujuan di luar batas (30 – 300)');
+ $('#bt').value=bpf(n);bpApply()}
+$('#bh').onclick=()=>bpMul(.5);$('#bd').onclick=()=>bpMul(2);
+let TP=[];
+$('#btap').onclick=()=>{const t=performance.now();if(TP.length&&t-TP[TP.length-1]>2000)TP=[];TP.push(t);if(TP.length>10)TP.shift();
+ const bt=$('#btap');if(TP.length<3){bt.textContent='Tap '+TP.length;return}
+ const heard=60000*(TP.length-1)/(TP[TP.length-1]-TP[0]),o=heard/(parseSp($('#spv').value)||1);
+ if(!bpv(o)){bt.textContent='Tap';return}
+ $('#bo').value=bpf(o);bpSet(o);bpSync();bt.textContent='Tap · '+bpf(heard)};
+async function detectBpm(blob){
+ const b=await new OfflineAudioContext(1,1,22050).decodeAudioData(await blob.arrayBuffer());let c=b.getChannelData(0);
+ const SRt=22050,N=1024,H=256,maxS=SRt*150;
+ if(c.length>maxS){const st=Math.floor((c.length-maxS)/2);c=c.subarray(st,st+maxS)}
+ const n=Math.floor((c.length-N)/H);if(n<400)return null;
+ const win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/(N-1));
+ const K=240,prev=new Float32Array(K),o=new Float32Array(n),re=new Float32Array(N),im=new Float32Array(N);
+ for(let f=0;f<n;f++){const p=f*H;for(let i=0;i<N;i++){re[i]=c[p+i]*win[i];im[i]=0}fft(re,im);
+  let fl=0;for(let k=1;k<K;k++){const l=Math.log(1+60*Math.hypot(re[k],im[k])/N*8);const d=l-prev[k];if(d>0)fl+=d;prev[k]=l}o[f]=f?fl:0;await 0}
+ const W=43,cs=new Float64Array(n+1);for(let i=0;i<n;i++)cs[i+1]=cs[i]+o[i];
+ for(let i=0;i<n;i++){const a0=Math.max(0,i-W),a1=Math.min(n,i+W+1);o[i]=Math.max(0,o[i]-(cs[a1]-cs[a0])/(a1-a0))}
+ const fps=SRt/H,LM=Math.ceil(fps*60/72)*2+4,ac=new Float32Array(LM+2);
+ for(let L=1;L<=LM;L++){let q=0;for(let i=L;i<n;i++)q+=o[i]*o[i-L];ac[L]=q/(n-L)}
+ const at=x=>{const k=Math.floor(x),f=x-k;return ac[k]*(1-f)+ac[k+1]*f};
+ const pr=bp=>Math.exp(-.5*Math.pow(Math.log2(bp/125)/.7,2));
+ let best=0,bb=0;
+ for(let bp=75;bp<=190;bp+=.25){const L=fps*60/bp,sc=(at(L)+.5*at(L*2))*pr(bp);if(sc>best){best=sc;bb=bp}}
+ if(!bb)return null;
+ const r=L=>{let q=0;const k0=Math.ceil(L)+1;for(let i=k0;i<n;i++){const x=i-L,k=Math.floor(x),f=x-k;q+=o[i]*(o[k]*(1-f)+o[k+1]*f)}return q/n};
+ let b2=bb,s2=-1;for(let bp=bb-1.5;bp<=bb+1.5;bp+=.05){const L=fps*60/bp,sc=r(L)+.5*r(L*2);if(sc>s2){s2=sc;b2=bp}}
+ return Math.round(b2*10)/10}
+$('#bdet').onclick=async()=>{const s=songs[cur];if(!s)return toast('Belum ada lagu');
+ const bt=$('#bdet');if(bt.disabled)return;bt.disabled=true;bt.textContent='Menganalisis…';
+ try{const v=await detectBpm(s.blob);if(!v)toast('BPM tidak terdeteksi, isi manual');else{$('#bo').value=bpf(v);bpSet(v);bpSync();toast('BPM terdeteksi: '+bpf(v))}}
+ catch(e){toast('Gagal menganalisis BPM')}
+ bt.disabled=false;bt.textContent='Deteksi BPM'};
+a.addEventListener('loadedmetadata',()=>{if(sp.classList.contains('on'))bpLoad()});
+
 
 /* ===== Integrasi perangkat (tanpa perubahan tampilan) ===== */
 let SVP=null;
@@ -813,7 +902,7 @@ async function lyOpen(t){lyT=t;const k=++lyK;$('#lyC').classList.toggle('on',t==
  const im=await loadImg(t==='c'?songs[cur]&&songs[cur].cover:bgSrc);if(k!==lyK)return;LY.img=im;
  $('#lyp').style.display=im?'':'none';$('#lyn').textContent=im?'Geser foto untuk mengatur posisi, geser zoom untuk memperbesar':(t==='c'?'Belum ada cover — ketuk “Ganti cover”':'Belum ada background — ketuk “Ganti background”');
  if(!im)return;Object.assign(LY,(t==='c'?songs[cur].lay:bgLay)||{x:.5,y:.5,z:1});lyc.width=t==='c'?300:169;lyc.height=300;$('#lz').value=LY.z;lyDraw()}
-const lyShow=t=>{closeR();openSt();lyOpen(t)};
+const lyShow=t=>{closeR();closeSp();openSt();lyOpen(t)};
 function lyApply(){clearTimeout(lyt);lyt=setTimeout(async()=>{const l={x:LY.x,y:LY.y,z:LY.z};if(lyT==='c'){const s=songs[cur];if(!s||!s.cover)return;s.lay=l;await bakeCover(s);persist()}else{bgLay=l;await bakeBg()}},60)}
 lyc.onpointerdown=e=>{if(!LY.img)return;lyc.setPointerCapture(e.pointerId);lyD={x:e.clientX,y:e.clientY,ox:LY.x,oy:LY.y}};
 lyc.onpointermove=e=>{if(!lyD)return;const k=lyc.width/lyc.getBoundingClientRect().width,sc=Math.max(lyc.width/LY.img.naturalWidth,lyc.height/LY.img.naturalHeight)*LY.z,sw=lyc.width-LY.img.naturalWidth*sc,sh=lyc.height-LY.img.naturalHeight*sc;
@@ -879,10 +968,11 @@ artV.addEventListener('loadedmetadata',()=>{const s=songs[cur];placeArtV(s&&s.la
 function mountCV(s){
   if(s&&s.coverVUrl){
     if(artV.dataset.u!==s.coverVUrl){artV.dataset.u=s.coverVUrl;artV.src=s.coverVUrl;artV.load()}
-    artW.classList.add('on');placeArtV(s.lay);vidSync()
+    artW.classList.add('on');placeArtV(s.lay);vidAlign(true);vidSync();vsUI()
   }else{
     artW.classList.remove('on');
     if(artV.dataset.u){artV.pause();artV.removeAttribute('src');artV.load();delete artV.dataset.u}
+    vsUI()
   }}
 function clearCoverVideo(s){if(!s||!s.coverVUrl)return;const u=s.coverVUrl;s.coverV=null;s.coverVUrl=null;if(songs[cur]===s)mountCV(s);URL.revokeObjectURL(u)}
 async function setCoverVideo(s,f){
@@ -890,29 +980,29 @@ async function setCoverVideo(s,f){
   const ok=await vidReady(pv),pb=ok&&await vidPoster(pv);relV(pv);
   if(!pb){URL.revokeObjectURL(url);return toast('Video tidak bisa dibuka')}
   clearCoverVideo(s);
-  s.cover=pb;s.coverV=f;s.coverVUrl=url;s.lay=null;
+  s.cover=pb;s.coverV=f;s.coverVUrl=url;s.lay=null;s.vsC=0;
   mountCV(s);lyShow('c');toast('Cover video diganti');bakeCover(s);save(s)}
 function clearBgVideo(){
-  if(!BV)return;const b=BV;BV=null;b.c.forEach(c=>c.remove());relV(b.v);b.v.remove();URL.revokeObjectURL(b.url)}
+  if(!BV)return;const b=BV;BV=null;b.c.forEach(c=>c.remove());relV(b.v);b.v.remove();URL.revokeObjectURL(b.url);vsUI()}
 async function setBgVideo(f){
   const url=URL.createObjectURL(f),v=mkVid();v.src=url;
   const ok=await vidReady(v),pb=ok&&await vidPoster(v);
   if(!pb){relV(v);URL.revokeObjectURL(url);return toast('Video tidak bisa dibuka')}
   clearBgVideo();
   v.className='hv';document.body.append(v);
-  BV={v,url,lay:{x:.5,y:.5,z:1},c:tinyPair()};
+  BV={v,url,lay:{x:.5,y:.5,z:1},c:tinyPair(),off:0};
   BV.c.forEach((c,i)=>{c.className='bvc';(i?$('#gbg'):$('#bg')).append(c)});
   $('#bg').classList.remove('img');$('#gbg').classList.remove('img');
-  v.addEventListener('playing',bvKick);
+  v.addEventListener('playing',bvKick);v.addEventListener('seeked',()=>{if(BV&&BV.v===v)tinyPaint(BV.c,v,BV.lay)});v.addEventListener('loadedmetadata',()=>{vidAlign(true);vsUI()});
   bgSrc=pb;bgLay=null;lyShow('b');toast('Background video diganti');try{const pi=new Image();pi.onload=()=>{bgImg=pi;setTint()};pi.src=URL.createObjectURL(pb)}catch(e){}
-  tinyPaint(BV.c,v,BV.lay);vidSync()}
+  tinyPaint(BV.c,v,BV.lay);vidAlign(true);vsUI();vidSync()}
 function bvKick(){if(bvRun||!BV)return;bvRun=1;requestAnimationFrame(bvLoop)}
 function bvLoop(now){
   if(!BV||BV.v.paused||OFF||document.hidden){bvRun=0;return}
   if(now-bvLT>=(LOW?48:30)&&BV.v.currentTime!==bvLF){bvLT=now;bvLF=BV.v.currentTime;tinyPaint(BV.c,BV.v,BV.lay)}
   requestAnimationFrame(bvLoop)}
 function vidSync(){
-  const on=!a.paused&&!document.hidden&&!OFF;
+  const on=!a.paused&&!document.hidden&&!OFF;if(on)vidAlign(false);
   for(const v of [artV,BV&&BV.v]){if(!v||!v.getAttribute('src'))continue;if(on){if(v.paused)v.play().catch(()=>{})}else if(!v.paused)v.pause()}
   if(on&&BV)bvKick()}
 ['play','pause','ended','emptied'].forEach(n=>a.addEventListener(n,vidSync));
@@ -924,11 +1014,40 @@ function seekQ(v,t){
   t=Math.min(d-.001,Math.floor((t%d)*30)/30);if(Math.abs(v.currentTime-t)<.001)return Promise.resolve();
   return new Promise(r=>{let n=0;const f=()=>{if(n++)return;v.removeEventListener('seeked',f);clearTimeout(to);r()},to=setTimeout(f,800);v.addEventListener('seeked',f);v.currentTime=t})}
 
+
+/* ===== Sinkron video dengan posisi lagu + titik mulai video (Studio) =====
+   Waktu video = mulai + (posisi lagu − awal potongan) ÷ kecepatan, lalu diulang sesuai durasi video.
+   Jadi memundurkan lagu otomatis memundurkan video, dan hasil render sama dengan tampilan live. */
+function vOff(v){if(v===artV){const q=songs[cur];return q&&q.vsC||0}return BV&&v===BV.v?BV.off||0:0}
+function vidAlign(force){
+  if(OFF||cur<0)return;
+  for(const v of [artV,BV&&BV.v]){
+    if(!v||!v.getAttribute('src')||v.readyState<1)continue;const d=v.duration;if(!d||!isFinite(d))continue;
+    const T=getT(),w=(vOff(v)+Math.max(0,a.currentTime-T[0])/(a.playbackRate||1))%d;
+    let df=Math.abs(v.currentTime-w);df=Math.min(df,d-df);
+    if(force||df>.3){try{v.currentTime=w}catch(e){}}}}
+a.addEventListener('seeked',()=>vidAlign(true));
+a.addEventListener('loadedmetadata',()=>vidAlign(true));
+artV.addEventListener('loadedmetadata',()=>{vidAlign(true);vsUI()});
+setInterval(()=>{if(!a.paused&&!document.hidden)vidAlign(false)},500);
+function vsUI(){
+  const q=songs[cur],hc=!!(q&&q.coverVUrl),hb=!!BV;
+  $('#vsx').hidden=!(hc||hb);$('#vcR').hidden=!hc;$('#vbR').hidden=!hb;
+  const cfg=(sl,lb,v,val)=>{const d=v&&v.duration;sl.max=d&&isFinite(d)?Math.max(.1,Math.floor(d*10)/10-.1):10;sl.value=val;lb.textContent=(+val).toFixed(1)};
+  if(hc)cfg($('#vcS'),$('#vcv'),artV,q.vsC||0);
+  if(hb)cfg($('#vbS'),$('#vbv'),BV.v,BV.off||0)}
+$('#vcS').oninput=e=>{const q=songs[cur];if(!q)return;q.vsC=+e.target.value;$('#vcv').textContent=q.vsC.toFixed(1);vidAlign(true);persist()};
+$('#vbS').oninput=e=>{if(!BV)return;BV.off=+e.target.value;$('#vbv').textContent=BV.off.toFixed(1);vidAlign(true)};
+
 /* @@F7-CHANGELOG-START ==========================================================
    ATURAN: setiap ada update fitur, WAJIB naikkan APP_VER dan ganti isi APP_NEW.
    Popup saat aplikasi dibuka membaca blok ini otomatis. Jangan hapus penanda START/END.
    ================================================================================ */
-const APP_NAME='F7MusicPlayer',APP_VER='1.4.2',APP_NEW=[
+const APP_NAME='F7MusicPlayer',APP_VER='1.4.4',APP_NEW=[
+ 'Video cover & background: atur mulai dari detik ke-berapa di Studio; video kini mengikuti posisi lagu, memundurkan lagu ikut memundurkan video (juga di hasil render)',
+ 'Deteksi BPM lebih akurat, tombol Tap, dan ×2/÷2 kini hanya mengubah BPM tujuan',
+ 'Kecepatan dan Fade in/out dipindah ke popup baru (tombol meter di kanan atas)',
+ 'Baru: atur kecepatan sesuai BPM; isi BPM asli (atau Deteksi BPM) lalu ketik BPM tujuan',
  'Warna kaca player kini menyesuaikan warna background; slider Blur kaca: makin kecil makin transparan',
  'Volume tidak lagi memengaruhi hasil render; foto, judul, dan artis tidak hilang saat memasukkan lagu baru',
  'Slider Studio: Leburan cover (0 = mati) dan Blur kaca',

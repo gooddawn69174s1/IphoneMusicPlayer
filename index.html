@@ -223,14 +223,29 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 #rprog .rr span:first-child{color:#fff;font-weight:600}
 #rprog button{width:100%;padding:11px;border-radius:99px;background:rgba(255,255,255,.22);font-weight:600;font-size:14px}
 #rprog button:disabled{opacity:.45}
+
+/* === Video cover & background (ringan: decode native / kanvas mini) === */
+#artVw{position:absolute;left:7.46cqw;top:7.46cqw;width:85.08cqw;height:85.08cqw;border-radius:3.6cqw;overflow:hidden;display:none;pointer-events:none;contain:strict;transform:translateZ(0)}
+#artVw.on{display:block}
+#artV{position:absolute;display:block;max-width:none;pointer-events:none}
+.bvc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.hv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
+
+/* === F7: cover melebur ke kaca (tepi lembut + cahaya warna cover) === */
+#gart{position:absolute;background-size:100% 100%;background-repeat:no-repeat;opacity:.8;pointer-events:none}
+#artEdge{position:absolute;left:7.46cqw;top:7.46cqw;width:85.08cqw;height:85.08cqw;border-radius:3.6cqw;pointer-events:none;box-shadow:inset 0 0 calc(var(--mf,3)*1.5cqw) calc(var(--mf,3)*.3cqw) var(--edge,transparent)}
+#gbg.img{filter:blur(var(--gb,34px)) saturate(1.5)}
+#studio .fx{margin:2px 0 10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.14)}
 </style>
 </head>
 <body>
 <div id="stage"><div id="bg"></div>
 
 
-<main class="card" id="card"><div id="glass"><div id="gbg"></div><div id="gtint"></div></div><div class="in">
+<main class="card" id="card"><div id="glass"><div id="gbg"></div><div id="gtint"></div><div id="gart"></div></div><div class="in">
 <img id="art" decoding="async" alt="Cover lagu" title="Ketuk untuk ganti cover">
+<div id="artVw"><video id="artV" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback></video></div>
+<div id="artEdge"></div>
 <div class="trow"><div id="tw"><div id="tin"></div></div>
 <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="artist"></div>
@@ -265,6 +280,7 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div class="lb">FPS</div><div class="rw" id="rFps"><button class="ch lg" data-f="24">24</button><button class="ch lg on" data-f="30">30</button><button class="ch lg" data-f="60">60</button></div>
 <button class="ch lg" id="rGo">Mulai render</button></section>
 <section id="studio" class="lg" aria-label="Studio"><div class="sc"><div class="gh"><b>Studio</b><button class="ch lg" id="sx">Selesai</button></div>
+<div class="fx"><div class="lb">Leburan cover <b id="mfv"></b></div><input type="range" id="mfS" min="0" max="8" step=".5"><div class="lb">Blur kaca (kecil = transparan) <b id="gbv"></b></div><input type="range" id="gbS" min="16" max="60" step="1"></div>
 <div class="lb">Foto &amp; tata letak</div>
 <div class="rw"><button class="ch lg" id="aCv">Ganti cover</button><button class="ch lg" id="aBg">Ganti background</button></div>
 <div class="rw"><button class="ch lg on" id="lyC">Atur cover</button><button class="ch lg" id="lyB">Atur background</button></div>
@@ -279,8 +295,8 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}img{-webkit-user-drag:n
 <div id="rprog"><div class="bx" role="dialog" aria-label="Progres render"><h3 id="rpt">Merender video</h3><div class="pb"><b id="rpb"></b></div><div class="rr"><span id="rpp">0%</span><span id="rpe">Menghitung…</span></div><button id="rpc">Batalkan</button></div></div>
 <div id="toast"></div>
 <input type="file" id="fSong" accept="audio/*">
-<input type="file" id="fCover" accept="image/*">
-<input type="file" id="fBg" accept="image/*">
+<input type="file" id="fCover" accept="image/*,video/*">
+<input type="file" id="fBg" accept="image/*,video/*">
 
 <script>
 if(!(window.CSS&&CSS.supports&&CSS.supports('width','1cqw'))){document.body.innerHTML='<div style="padding:28px;text-align:center;font:16px/1.5 sans-serif;color:#fff">Perbarui “Android System WebView” atau browser Anda (Chrome 105+) agar Music Player tampil dengan benar.</div>';throw new Error('cqw')}
@@ -296,7 +312,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 
 function openDB(){return new Promise(r=>{try{const q=indexedDB.open('musicplayer',1);q.onupgradeneeded=()=>{q.result.createObjectStore('songs',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 function tx(store,mode,fn){return new Promise(r=>{if(!db)return r(null);try{const t=db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>r(q?q.result:null);t.onerror=t.onabort=()=>r(null)}catch(e){r(null)}})}
-const save=s=>tx('songs','readwrite',o=>o.put({id:s.id,name:s.name,blob:s.blob,cover:s.cover,artist:s.artist,trim:s.trim}));
+const save=s=>tx('songs','readwrite',o=>o.put({id:s.id,name:s.name,blob:s.blob,cover:s.cover,artist:s.artist,trim:s.trim,coverV:s.coverV,ne:s.ne}));
 
 function hydrate(r){songs.push({...r,url:URL.createObjectURL(r.blob),coverUrl:r.cover?URL.createObjectURL(r.cover):null})}
 
@@ -315,7 +331,7 @@ function marquee(text){
 }
 function show(){
   const s=songs[cur];
-  $('#art').src=s&&s.coverUrl?s.coverUrl:DEF;
+  $('#art').src=s&&s.coverUrl?s.coverUrl:DEF;mountCV(s);
   marquee(s?s.name:'Belum ada lagu');
   $('#artist').textContent=s?(s.artist||'Lagu saya'):'Buka menu untuk menambah lagu';
   renderList();msMeta();
@@ -369,24 +385,29 @@ $('#fSong').onchange=e=>{
   const f=[...e.target.files].find(f=>f.type.startsWith('audio/')||/\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name));
   e.target.value='';
   if(!f)return toast('Pilih file audio');
-  const p=songs[cur]&&songs[cur].id===-1?songs[cur]:null,kp=p&&p.cover?p:null;
-  songs.forEach(o=>{URL.revokeObjectURL(o.url);if(o.coverUrl&&o!==kp)URL.revokeObjectURL(o.coverUrl)});
+  const p=songs[cur]||null,kp=p&&p.cover?p:null,kn=!!(p&&(p.ne||(p.id===-1&&p.name!==DEMO_NAME)));
+  songs.forEach(o=>{URL.revokeObjectURL(o.url);if(o.coverUrl&&o!==kp)URL.revokeObjectURL(o.coverUrl);if(o.coverVUrl&&o!==kp)URL.revokeObjectURL(o.coverVUrl)});
   songs=[];cur=-1;
-  hydrate({id:Date.now(),name:p&&p.name!==DEMO_NAME?p.name:f.name.replace(/\.[^.]+$/,''),blob:f,cover:null});
-  if(p){const n=songs[0];if(p.artist!==DEMO_ART)n.artist=p.artist;if(kp){n.cover=kp.cover;n.coverUrl=kp.coverUrl;n.lay=kp.lay}}
+  hydrate({id:Date.now(),name:kn?p.name:f.name.replace(/\.[^.]+$/,''),blob:f,cover:null});
+  if(p){const n=songs[0];if(kn)n.ne=1;if(p.artist&&p.artist!==DEMO_ART)n.artist=p.artist;if(kp){n.cover=kp.cover;n.coverUrl=kp.coverUrl;n.coverV=kp.coverV;n.coverVUrl=kp.coverVUrl;n.lay=kp.lay}}
   select(0,true);toast('Lagu dimuat');
 };
 $('#fCover').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||cur<0)return;
-  const s=songs[cur];s.cover=f;s.lay=null;lyShow('c');toast('Cover diganti');bakeCover(s);save(s);
+  const s=songs[cur];
+  if(isVid(f))return setCoverVideo(s,f);
+  clearCoverVideo(s);
+  s.cover=f;s.lay=null;lyShow('c');toast('Cover diganti');bakeCover(s);save(s);
 };
 function applyBg(f){
   if(bgUrl)URL.revokeObjectURL(bgUrl);
-  bgUrl=URL.createObjectURL(f);bgImg=new Image();bgImg.src=bgUrl;
+  bgUrl=URL.createObjectURL(f);bgImg=new Image();bgImg.onload=setTint;bgImg.src=bgUrl;
   const b=$('#bg');b.style.backgroundImage='url("'+bgUrl+'")';b.classList.add('img');const g=$('#gbg');g.style.backgroundImage='url("'+bgUrl+'")';g.classList.add('img');
 }
 $('#fBg').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(isVid(f))return setBgVideo(f);
+  clearBgVideo();
   bgSrc=f;bgLay=null;lyShow('b');toast('Background diganti');bakeBg();tx('kv','readwrite',o=>o.put(f,'bg'));
 };
 
@@ -455,34 +476,67 @@ const FF='-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"H
 const P={rw:new Path2D('M26 18 47 4.5q2-1.3 2 1.2v24.6q0 2.5-2 1.2L26 18ZM2 18 23 4.5q2-1.3 2 1.2v24.6q0 2.5-2 1.2L2 18Z'),sp:new Path2D('M2 6h2.5L8 3v10L4.5 10H2z'),sw:new Path2D('M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.7a6 6 0 0 1 0 8.6'),ap:new Path2D('M6.9 11.6a4.4 4.4 0 1 1 6.2 0M4.6 13.9a7.7 7.7 0 1 1 10.8 0'),at:new Path2D('M10 11.8l3.4 5.2H6.6z'),spk:new Path2D('M0 8.5h5.5L14 1.5v21l-8.5-7H0z'),bt:new Path2D('M17.5 7.5 26.5 16.5 22 21V3l4.5 4.5-9 9')};
 const BASE=[[0,'#20364f'],[.3,'#233850'],[.7,'#27313f'],[1,'#2d2f33']];
 let TINT=['rgba(114,162,230,.5)','rgba(125,161,210,.5)','rgba(150,158,165,.5)'];
-function setTint(img){
-  try{const c=document.createElement('canvas');c.width=c.height=12;const g=c.getContext('2d');g.drawImage(img,0,0,12,12);const d=g.getImageData(0,0,12,12).data;let r=0,gg=0,b=0;
-  for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2]}const n=d.length/4;
-  let t=[r/n,gg/n,b/n].map(v=>v+(255-v)*.35);const m=Math.max(...t),k=m<230?230/m:1;t=t.map(v=>Math.min(255,v*k));
-  const G=[150,158,165],M=t.map((v,i)=>v+(G[i]-v)*.3),f=(q,al)=>'rgba('+q.map(Math.round).join(',')+','+al+')';
-  TINT=[f(t,.5),f(M,.5),f(G,.5)];const st=$('#card').style;TINT.forEach((v,i)=>st.setProperty('--c'+i,v))}catch(e){}
-}
+let TB=[[100,113,128],[100,113,128],[110,112,118]];
+function setTint(){
+  try{const W=18,H=32,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),bw=bgImg&&(bgImg.naturalWidth||bgImg.width),bh=bgImg&&(bgImg.naturalHeight||bgImg.height);
+   if(bw&&bh&&(bgImg.complete!==false)){const r=Math.max(W/bw,H/bh)*1.12,iw=bw*r,ih=bh*r;g.drawImage(bgImg,(W-iw)/2,(H-ih)/2,iw,ih)}
+   else{const q=g.createLinearGradient(0,0,0,H);BASE.forEach(k=>q.addColorStop(k[0],k[1]));g.fillStyle=q;g.fillRect(0,0,W,H)}
+   const d=g.getImageData(0,0,W,H).data,y0=3,y1=29,bd=(y1-y0)/3;
+   TB=[0,1,2].map(n=>{let r=0,gg=0,bb=0,k=0;for(let y=Math.floor(y0+n*bd);y<Math.floor(y0+(n+1)*bd);y++)for(let x=2;x<16;x++){const i=(y*W+x)*4;r+=d[i];gg+=d[i+1];bb+=d[i+2];k++}
+     return[r/k,gg/k,bb/k].map(v=>Math.round(v+(255-v)*.3))});
+   applyFx()}catch(e){}}
 $('#art').addEventListener('load',()=>setTint($('#art')));
+/* cahaya cover: salinan cover yang diburamkan, di-bake sekali (tanpa filter live) */
+function glowMake(u){
+  const im=$('#art'),m=Math.min(im.naturalWidth,im.naturalHeight);if(!m)return null;
+  const sz=Math.ceil(91.08*u),pd=Math.ceil(12*u),t=document.createElement('canvas');t.width=t.height=sz;
+  const q=t.getContext('2d');q.beginPath();q.roundRect(0,0,sz,sz,9*u);q.clip();q.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,sz,sz);
+  try{const d=document.createElement('canvas');d.width=d.height=8;const dg=d.getContext('2d');dg.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,8,8);const px=dg.getImageData(0,0,8,8).data;let r=0,gg=0,bb=0,n=0;
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++)if(i%7==0||j%7==0){const k=(i*8+j)*4;r+=px[k];gg+=px[k+1];bb+=px[k+2];n++}
+    const l=.299*r/n+.587*gg/n+.114*bb/n,f=v=>Math.round(Math.max(0,Math.min(255,l+(v-l)*1.45)));EDGE=f(r/n)+','+f(gg/n)+','+f(bb/n)}catch(e){}
+  const c=document.createElement('canvas');c.width=c.height=sz+pd*2;c.pd=pd;const g=c.getContext('2d');g.filter='blur('+4.2*u+'px) saturate(1.45)';g.drawImage(t,pd,pd);return c}
+function bakeGlow(){try{const u=3,c=glowMake(u);if(!c)return;const o=4.46-c.pd/u+'cqw',w=c.width/u+'cqw';
+  if(EDGE)$('#card').style.setProperty('--edge','rgb('+EDGE+')');$('#gart').style.cssText='left:'+o+';top:'+o+';width:'+w+';height:'+w+';background-image:url("'+c.toDataURL('image/webp',.85)+'")'}catch(e){}}
+$('#art').addEventListener('load',bakeGlow);
+let GLK='',GLC=null;
+function glowOf(W,u){const im=$('#art'),k=im.src+'|'+W;if(GLK!==k){const c=glowMake(u);if(!c)return null;GLC=c;GLK=k}return GLC}
+function edgeFade(x,px,py,S,u){
+  if(!MF||!EDGE)return;const F=MF*1.1*u,st=[[0,1],[.35,.62],[.7,.18],[1,0]];
+  [[px,py,px+F,py,px,py,F,S],[px+S,py,px+S-F,py,px+S-F,py,F,S],[px,py,px,py+F,px,py,S,F],[px,py+S,px,py+S-F,px,py+S-F,S,F]].forEach(([x0,y0,x1,y1,rx,ry,rw,rh])=>{
+    const g=x.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,al])=>g.addColorStop(o,'rgba('+EDGE+','+al+')'));x.fillStyle=g;x.fillRect(rx,ry,rw,rh)})}
+/* pengaturan: leburan cover (MF) & blur kaca (GB) */
+let MF=3,GB=34,EDGE=null;
+try{const a=parseFloat(localStorage.getItem('mpMF')),b=parseFloat(localStorage.getItem('mpGB'));if(isFinite(a))MF=Math.min(8,Math.max(0,a));if(isFinite(b))GB=Math.min(60,Math.max(16,b))}catch(e){}
+function applyFx(){const st=$('#card').style,al=Math.min(.75,.5*Math.pow(GB/34,1.6));
+  TINT=TB.map(c=>'rgba('+c.join(',')+','+al.toFixed(3)+')');TINT.forEach((v,i)=>st.setProperty('--c'+i,v));
+  st.setProperty('--mf',MF);st.setProperty('--gb',GB+'px');$('#mfv').textContent=MF?MF.toFixed(1):'Mati';$('#gbv').textContent=Math.round(GB)}
+$('#mfS').value=MF;$('#gbS').value=GB;setTint();
+$('#mfS').oninput=e=>{MF=+e.target.value;applyFx()};$('#gbS').oninput=e=>{GB=+e.target.value;applyFx()};
+$('#mfS').onchange=()=>{try{localStorage.setItem('mpMF',MF)}catch(e){}};$('#gbS').onchange=()=>{try{localStorage.setItem('mpGB',GB)}catch(e){}};
 function bgDraw(x,w,h,b){
-  if(bgImg&&bgImg.complete&&bgImg.naturalWidth){const r=Math.max(w/bgImg.naturalWidth,h/bgImg.naturalHeight)*1.12,iw=bgImg.naturalWidth*r,ih=bgImg.naturalHeight*r;x.filter='blur('+b+'px)'+(b>=30*RSW/720?' saturate(1.5)':'');x.drawImage(bgImg,(w-iw)/2,(h-ih)/2,iw,ih);x.filter='none';return}
+  if(bgImg&&bgImg.complete&&bgImg.naturalWidth){const r=Math.max(w/bgImg.naturalWidth,h/bgImg.naturalHeight)*1.12,iw=bgImg.naturalWidth*r,ih=bgImg.naturalHeight*r;x.filter='blur('+b+'px)'+(b>=15*RSW/720?' saturate(1.5)':'');x.drawImage(bgImg,(w-iw)/2,(h-ih)/2,iw,ih);x.filter='none';return}
   const g=x.createLinearGradient(0,0,0,h);BASE.forEach(k=>g.addColorStop(k[0],k[1]));x.fillStyle=g;x.fillRect(0,0,w,h);
   const q=x.createRadialGradient(w*.5,h*.94,0,w*.5,h*.94,w*.3);q.addColorStop(0,'rgba(255,255,255,.07)');q.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=q;x.fillRect(0,0,w,h)
 }
-let RSW=720,RSH=1280,RSF=30;
+let RSW=720,RSH=1280,RSF=30;const RVOL=.7;
 function frame(x,t,mode){
   mode=mode||0;
   const W=x.canvas.width,H=x.canvas.height,c=W*.8016,u=c/100,CH=179,X=(W-c)/2,Y=(H-CH*u)/2,k=W/720,s=songs[cur],d=OFF?OFF.d:a.duration||0,cp=OFF?OFF.cp:a.currentTime||0,p=d?cp/d:0;
   const rr=(l,tp,w,h,r)=>{x.beginPath();x.roundRect(X+l*u,Y+tp*u,w*u,h*u,r*u)};
   const ic=(l,tp,sc,f)=>{x.save();x.translate(X+l*u,Y+tp*u);x.scale(sc*u,sc*u);f();x.restore()};
   const tx=X+7.46*u,tw=72.5*u;
+  const bgL=i=>{const cs=BVC();if(cs){const z=1.12;x.drawImage(cs[i],-(z-1)/2*W,-(z-1)/2*H,W*z,H*z);return}BGC?x.drawImage(BGC[i],0,0):bgDraw(x,W,H,(i?GB*40/34:14)*k)};
   if(mode!==2){
-    x.clearRect(0,0,W,H);BGC?x.drawImage(BGC[0],0,0):bgDraw(x,W,H,14*k);
-    x.save();rr(0,0,100,CH,14.8);x.clip();BGC?x.drawImage(BGC[1],0,0):bgDraw(x,W,H,40*k);
-    const g=x.createLinearGradient(0,Y,0,Y+CH*u);g.addColorStop(0,TINT[0]);g.addColorStop(.5,TINT[1]);g.addColorStop(1,TINT[2]);x.fillStyle=g;x.fillRect(0,0,W,H);x.restore();
+    x.clearRect(0,0,W,H);bgL(0);
+    x.save();rr(0,0,100,CH,14.8);x.clip();bgL(1);
+    const g=x.createLinearGradient(0,Y,0,Y+CH*u);g.addColorStop(0,TINT[0]);g.addColorStop(.5,TINT[1]);g.addColorStop(1,TINT[2]);x.fillStyle=g;x.fillRect(0,0,W,H);const gl=glowOf(W,u);if(gl){x.globalAlpha=.8;x.drawImage(gl,X+4.46*u-gl.pd,Y+4.46*u-gl.pd);x.globalAlpha=1}x.restore();
     rr(.17,.17,99.66,CH-.34,14.6);x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=.34*u;x.stroke();
+    const cvE=CVR||(s&&s.coverVUrl&&artV.videoWidth?artV:null),im=$('#art'),m=Math.min(im.naturalWidth,im.naturalHeight);
     x.save();rr(7.46,7.46,85.08,85.08,3.6);x.clip();x.fillStyle='#000';x.fillRect(0,0,W,H);
-    const im=$('#art'),m=Math.min(im.naturalWidth,im.naturalHeight);
-    if(m)x.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,X+7.46*u,Y+7.46*u,85.08*u,85.08*u);x.restore();
+    {const S=85.08*u,px=X+7.46*u,py=Y+7.46*u;
+    if(cvE&&cvE.videoWidth){const l=(s&&s.lay)||{x:.5,y:.5,z:1},vw=cvE.videoWidth,vh=cvE.videoHeight,sc=Math.max(S/vw,S/vh)*(l.z||1),dw=vw*sc,dh=vh*sc;x.drawImage(cvE,px+(S-dw)*l.x,py+(S-dh)*l.y,dw,dh)}
+    else if(m)x.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,px,py,S,S);
+    edgeFade(x,px,py,S,u)}x.restore();
     x.textBaseline='middle';x.textAlign='left';
     x.font='400 '+3.8*u+'px '+FF;x.fillStyle='rgba(255,255,255,.55)';
     x.save();x.beginPath();x.rect(tx,Y+103.5*u,tw,5.6*u);x.clip();x.fillText(s&&s.artist||'Lagu saya',tx,Y+106.3*u);x.restore();
@@ -494,7 +548,7 @@ function frame(x,t,mode){
     x.fillStyle=x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=1.2;x.lineCap='round';
     ic(8.1,152.4,.4,()=>{x.translate(-2,-3);x.fill(P.sp)});
     ic(86.5,152.2,.42,()=>{x.translate(-1.7,-2.7);x.fill(P.sp);x.stroke(P.sw)});
-    x.fillStyle='rgba(255,255,255,.3)';rr(15.6,153.35,66.1,2.1,1.05);x.fill();x.fillStyle='#fff';rr(15.6,153.35,Math.max(2.1,66.1*a.volume),2.1,1.05);x.fill();
+    x.fillStyle='rgba(255,255,255,.3)';rr(15.6,153.35,66.1,2.1,1.05);x.fill();x.fillStyle='#fff';rr(15.6,153.35,Math.max(2.1,66.1*RVOL),2.1,1.05);x.fill();
     x.font='400 '+3.7*u+'px '+FF;
     const ci=ICN[AP.i],iwc=4.9*ci.w/20,tw2=x.measureText(AP.t).width,pw=(3.9+iwc+1.5+3.7)*u+tw2,ph=9.8*u,pl=X+50*u-pw/2,pt=Y+161.5*u;
     x.fillStyle='rgba(255,255,255,.15)';x.beginPath();x.roundRect(pl,pt,pw,ph,ph/2);x.fill();
@@ -520,7 +574,9 @@ const doRender=async()=>{
   let dl=null;try{dl=window.claude&&claude.use?await claude.use('downloads'):null}catch(e){}
   if(!dl)dl={save:({filename,data})=>saveBlob(filename,data)};
   if(!dl)return toast('Render video belum diizinkan di tampilan ini');
-  if(await fastRender(dl))return;
+  let fr=await fastRender(dl);
+  if(fr===2){if(RSF>30){RSF=30;document.querySelectorAll('#rFps button').forEach(b=>b.classList.toggle('on',b.dataset.f==='30'));toast('Encoder HP macet di 60fps, diulang di 30fps');fr=await fastRender(dl)}else fr=false}
+  if(fr)return;
   graph();if(!ac||!window.MediaRecorder)return toast('Browser belum mendukung render video');
   await ac.resume();closeSheet();
   const mt=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
@@ -531,7 +587,7 @@ const doRender=async()=>{
   const rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:Math.round(Math.min(2e7,Math.max(3e6,6e6*RSW*RSH*RSF/(720*1280*30))))}),ch=[];
   rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
   const name=songs[cur].name.replace(/[\\/:*?"<>|]/g,'').trim()||'video';
-  BGC=mkBG();rendering=true;rpOpen();a.pause();a.currentTime=getT()[0];
+  BGC=BV?null:mkBG();rendering=true;rpOpen();a.pause();a.currentTime=getT()[0];const V0=a.volume;a.volume=1;
   await new Promise(done=>{
     rec.onstop=done;
     a.addEventListener('ended',()=>{if(rec.state!=='inactive')rec.stop()},{once:true});
@@ -541,7 +597,7 @@ const doRender=async()=>{
       if(t-last>.25){last=t;const T=getT(),p=(a.currentTime-T[0])/(T[1]-T[0]);rpSet(p,(T[1]-a.currentTime)/(a.playbackRate||1))}
       requestAnimationFrame(f)})();
   });
-  BGC=null;rendering=false;try{fg.disconnect(dest)}catch(e){}rpClose();if(RC){toast('Render dibatalkan');return}
+  a.volume=V0;BGC=null;rendering=false;try{fg.disconnect(dest)}catch(e){}rpClose();if(RC){toast('Render dibatalkan');return}
   try{await dl.save({filename:name+'.'+(mt.startsWith('video/mp4')?'mp4':'webm'),data:new Blob(ch,{type:mt.split(';')[0]})});toast('Video siap disimpan')}
   catch(e){toast(e&&e.code==='declined'?'Penyimpanan dibatalkan':'Video gagal disimpan')}
 };
@@ -587,47 +643,51 @@ const RHm={540:960,720:1280,1080:1920};
 const pick=(sel,b)=>{document.querySelectorAll(sel+' button').forEach(e=>e.classList.toggle('on',e===b))};
 document.querySelectorAll('#rRes button').forEach(b=>b.onclick=()=>{RSW=+b.dataset.w;RSH=RHm[RSW];pick('#rRes',b)});
 document.querySelectorAll('#rFps button').forEach(b=>b.onclick=()=>{RSF=+b.dataset.f;pick('#rFps',b)});
-const mkBG=()=>[14,40].map(b=>{const c=document.createElement('canvas');c.width=RSW;c.height=RSH;bgDraw(c.getContext('2d'),RSW,RSH,b*RSW/720);return c});
+const mkBG=()=>[14,GB*40/34].map(b=>{const c=document.createElement('canvas');c.width=RSW;c.height=RSH;bgDraw(c.getContext('2d'),RSW,RSH,b*RSW/720);return c});
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
  for(let l=2;l<=n;l<<=1){const an=-2*Math.PI/l,wr=Math.cos(an),wi=Math.sin(an),h=l>>1;for(let i=0;i<n;i+=l){let cr=1,ci=0;for(let k=0;k<h;k++){const u=i+k,v=u+h,xr=re[v]*cr-im[v]*ci,xi=re[v]*ci+im[v]*cr;re[v]=re[u]-xr;im[v]=im[u]-xi;re[u]+=xr;im[u]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
 const loadMux=()=>window.Mp4Muxer?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js';e.onload=ok;e.onerror=no;document.head.append(e);setTimeout(no,6000)});
 const tick0=()=>new Promise(r=>setTimeout(r,0));
+const STALL={},withTO=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(STALL),ms))]);
 async function fastRender(dl){
  if(!window.VideoEncoder||!window.AudioEncoder||!window.VideoFrame||!window.AudioData)return false;
  try{await loadMux()}catch(e){return false}
  if(!window.Mp4Muxer)return false;
- const SR=44100,W=RSW,H=RSH,FPS=RSF,vc={codec:'avc1.64002A',width:W,height:H,bitrate:Math.round(Math.min(2e7,Math.max(2.5e6,5e6*W*H*FPS/(720*1280*30)))),framerate:FPS},ac2={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:160000};
- try{if(!(await VideoEncoder.isConfigSupported(vc)).supported||!(await AudioEncoder.isConfigSupported(ac2)).supported)return false}catch(e){return false}
+ const SR=44100,W=RSW,H=RSH,FPS=RSF,VBR=Math.round(Math.min(8e6,Math.max(2.5e6,5e6*RSW*RSH*RSF/(720*1280*30)))),vc={codec:'avc1.64002A',width:W,height:H,bitrate:VBR,framerate:FPS},ac2={codec:'mp4a.40.2',sampleRate:SR,numberOfChannels:2,bitrate:160000};
+ try{let ok=false;for(const cd of['avc1.64002A','avc1.4D402A','avc1.42E02A']){vc.codec=cd;if((await VideoEncoder.isConfigSupported(vc)).supported){ok=true;break}}if(!ok||!(await AudioEncoder.isConfigSupported(ac2)).supported)return false}catch(e){return false}
  const s=songs[cur];if(!s)return false;closeSheet();closeSt();rpOpen('cepat');
- const sv=[LV.slice(),VV.slice(),TR.slice()];
+ const sv=[LV.slice(),VV.slice(),TR.slice()];let RVb=null,RVc=null;
  try{
   const[t0,t1]=getT(),sp=a.playbackRate,buf=await new OfflineAudioContext(2,1,SR).decodeAudioData(await s.blob.arrayBuffer()),
    c0=buf.getChannelData(0),c1=buf.numberOfChannels>1?buf.getChannelData(1):c0,od=(t1-t0)/sp,N=Math.floor(od*SR),L=new Float32Array(N),R=new Float32Array(N);
   for(let i=0;i<N;i++){const m=t0+i/SR*sp,p=m*SR,k=p|0,f=p-k;let g=1;if(FI>0)g=Math.min(g,(m-t0)/FI);if(FO>0)g=Math.min(g,(t1-m)/FO);g=Math.max(0,Math.min(1,g));
    L[i]=(c0[k]*(1-f)+(c0[k+1]||0)*f)*g;R[i]=(c1[k]*(1-f)+(c1[k+1]||0)*f)*g}
-  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},audio:{codec:'aac',numberOfChannels:2,sampleRate:SR},fastStart:'in-memory'});
-  let err=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e}),ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});
+  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H},audio:{codec:'aac',numberOfChannels:2,sampleRate:SR},fastStart:VBR/8*od>1.2e8?false:'in-memory'});
+  let err=null,LO=performance.now();const ve=new VideoEncoder({output:(c,m)=>{LO=performance.now();mux.addVideoChunk(c,m)},error:e=>err=e}),ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});
   ve.configure(vc);ae.configure(ac2);
   for(let i=0;i<N;i+=4096){const n=Math.min(4096,N-i),d=new Float32Array(n*2);d.set(L.subarray(i,i+n),0);d.set(R.subarray(i,i+n),n);
    const ad=new AudioData({format:'f32-planar',sampleRate:SR,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/SR*1e6),data:d});ae.encode(ad);ad.close();if(ae.encodeQueueSize>20)await tick0();if(RC)throw 0}
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');BGC=mkBG();
-  const ST=document.createElement('canvas');ST.width=W;ST.height=H;frame(ST.getContext('2d'),0,1);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');BGC=BV?null:mkBG();
+  const hasV=!!(BV||s.coverVUrl);
+  if(hasV){if(BV)RVb=await openRV(BV.url);if(s.coverVUrl)RVc=await openRV(s.coverVUrl);if(BV&&!RVb||s.coverVUrl&&!RVc)throw 1;if(RC)throw 0;if(RVb)BVR=tinyPair();CVR=RVc}
+  const ST=document.createElement('canvas');ST.width=W;ST.height=H;if(!hasV)frame(ST.getContext('2d'),0,1);
   const NF=2048,wn=new Float64Array(NF).map((_,i)=>.42-.5*Math.cos(2*Math.PI*i/NF)+.08*Math.cos(4*Math.PI*i/NF)),re=new Float64Array(NF),im=new Float64Array(NF),FD=new Float32Array(NF/2);
-  OFF={fd:FD,sr:SR,d:a.duration||0,cp:0};SD=null;AG=null;const total=Math.ceil(od*FPS);RP0=performance.now();
+  OFF={fd:FD,sr:SR,d:a.duration||0,cp:0};SD=null;AG=null;vidSync();const total=Math.ceil(od*FPS);RP0=performance.now();
   for(let fr=0;fr<total;fr++){const t=fr/FPS,c=Math.min(N,Math.floor(t*SR));
    for(let i=0;i<NF;i++){const k=c-NF+i;re[i]=(k>=0&&k<N?(L[k]+R[k])*.5:0)*wn[i];im[i]=0}
    fft(re,im);for(let k=0;k<NF/2;k++)FD[k]=20*Math.log10(Math.hypot(re[k],im[k])/NF+1e-12);
-   step(1000/FPS);OFF.cp=t0+t*sp;x.drawImage(ST,0,0);frame(x,t,2);
+   step(1000/FPS);OFF.cp=t0+t*sp;
+   if(hasV){await Promise.all([RVb&&seekQ(RVb,t),RVc&&seekQ(RVc,t)]);if(RVb)tinyPaint(BVR,RVb,BV.lay);frame(x,t,0)}else{x.drawImage(ST,0,0);frame(x,t,2)}
    const vf=new VideoFrame(cv,{timestamp:Math.round(t*1e6),duration:Math.round(1e6/FPS)});ve.encode(vf,{keyFrame:fr%60===0});vf.close();
-   while(ve.encodeQueueSize>12)await Promise.race([new Promise(r=>ve.addEventListener('dequeue',r,{once:true})),new Promise(r=>setTimeout(r,50))]);
+   while(ve.encodeQueueSize>12){await Promise.race([new Promise(r=>ve.addEventListener('dequeue',r,{once:true})),new Promise(r=>setTimeout(r,50))]);if(err||RC)break;if(performance.now()-LO>12000)throw STALL}
    if(err)throw err;if(RC)throw 0;if(fr%10===0){const p=fr/total;rpSet(p,p>.03?(performance.now()-RP0)/1000*(1-p)/p:null);await tick0()}}
-  rpSet(1,null,'Menyelesaikan…');$('#rpc').disabled=true;await ve.flush();await ae.flush();mux.finalize();
+  rpSet(1,null,'Menyelesaikan…');$('#rpc').disabled=true;await withTO(ve.flush(),45000);await withTO(ae.flush(),20000);mux.finalize();SVP=f=>rpSet(1,null,'Menyimpan… '+Math.round(f*100)+'%');rpSet(1,null,'Menyimpan… 0%');
   const name=s.name.replace(/[\/\\:*?"<>|]/g,'').trim()||'video';
   try{await dl.save({filename:name+'.mp4',data:new Blob([mux.target.buffer],{type:'video/mp4'})});toast('Video siap disimpan')}
   catch(e){toast(e&&e.code==='declined'?'Penyimpanan dibatalkan':'Video gagal disimpan')}
   return true;
- }catch(e){if(RC){toast('Render dibatalkan');return true}toast('Render cepat gagal, memakai mode biasa');return false}
- finally{rpClose();OFF=null;BGC=null;LV=sv[0];VV=sv[1];TR=sv[2];SD=null}
+ }catch(e){if(RC){toast('Render dibatalkan');return true}if(e===STALL)return 2;toast('Render cepat gagal, memakai mode biasa');return false}
+ finally{SVP=null;rpClose();OFF=null;BGC=null;LV=sv[0];VV=sv[1];TR=sv[2];SD=null;BVR=null;CVR=null;relV(RVb);relV(RVc);vidSync()}
 }
 addEventListener('resize',()=>{if(cur>=0)marquee(songs[cur].name);else marquee('Belum ada lagu')});
 
@@ -680,7 +740,7 @@ function editField(el,cls,get,set){
   i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur();else if(e.key==='Escape'){cancel=1;i.blur()}};
   el.style.visibility='hidden';$('.in').append(i);i.focus();i.select();
 }
-$('#tw').onclick=()=>editField($('#tw'),'t',()=>songs[cur].name,v=>{if(!v)return;songs[cur].name=v;marquee(v);renderList();persist()});
+$('#tw').onclick=()=>editField($('#tw'),'t',()=>songs[cur].name,v=>{if(!v)return;songs[cur].name=v;songs[cur].ne=1;marquee(v);renderList();persist()});
 $('#artist').onclick=()=>editField($('#artist'),'a',()=>songs[cur].artist||'',v=>{songs[cur].artist=v;$('#artist').textContent=v||'Lagu saya';persist()});
 
 
@@ -691,11 +751,19 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#rpanel,#aRen'
 $('#sbtn').addEventListener('click',closeR);
 
 /* ===== Integrasi perangkat (tanpa perubahan tampilan) ===== */
+let SVP=null;
 async function saveBlob(name,blob){
   const C=window.Capacitor,P=C&&C.Plugins;
   if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
-    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
-    const w=await P.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+    const F=P.Filesystem,CH=3*1024*1024,b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)}),
+      to=p=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('penyimpanan macet')),30000))]);
+    let w=null;
+    for(let i=0;i<blob.size;i+=CH){
+      const d=await b64(blob.slice(i,i+CH));
+      if(!i)w=await to(F.writeFile({path:name,data:d,directory:'CACHE'}));else await to(F.appendFile({path:name,data:d,directory:'CACHE'}));
+      if(SVP)SVP(Math.min(1,(i+CH)/blob.size));
+      await new Promise(r=>setTimeout(r,0));
+    }
     try{await P.Share.share({title:name,url:w.uri,dialogTitle:'Simpan video'})}catch(e){if(!/cancel/i.test(String(e&&e.message)))throw e}
     return;
   }
@@ -738,8 +806,8 @@ function lyPaint(x,im,w,h,l){const sc=Math.max(w/im.naturalWidth,h/im.naturalHei
 const toB=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 async function bakeCover(s){const im=await loadImg(s.cover);if(!im)return;const c=document.createElement('canvas');c.width=c.height=1024;lyPaint(c.getContext('2d'),im,1024,1024,s.lay||{x:.5,y:.5,z:1});
  const b=await toB(c,.88);if(!b)return;const o=s.coverUrl;s.coverUrl=URL.createObjectURL(b);if(songs[cur]===s)$('#art').src=s.coverUrl;if(o)setTimeout(()=>URL.revokeObjectURL(o),2000)}
-async function bakeBg(){const im=await loadImg(bgSrc);if(!im)return;const c=document.createElement('canvas');c.width=540;c.height=960;lyPaint(c.getContext('2d'),im,540,960,bgLay||{x:.5,y:.5,z:1});const b=await toB(c,.85);if(b)applyBg(b)}
-function lyDraw(){if(LY.img)lyPaint(lyx,LY.img,lyc.width,lyc.height,LY);$('#lzv').textContent=LY.z.toFixed(1)+'×'}
+async function bakeBg(){const im=await loadImg(bgSrc);if(!im)return;if(BV){BV.lay=bgLay||{x:.5,y:.5,z:1};tinyPaint(BV.c,BV.v,BV.lay);return}const c=document.createElement('canvas');c.width=540;c.height=960;lyPaint(c.getContext('2d'),im,540,960,bgLay||{x:.5,y:.5,z:1});const b=await toB(c,.85);if(b)applyBg(b)}
+function lyDraw(){if(LY.img)lyPaint(lyx,LY.img,lyc.width,lyc.height,LY);if(lyT==='c')placeArtV(LY);else if(lyT==='b'&&BV)tinyPaint(BV.c,BV.v,LY);$('#lzv').textContent=LY.z.toFixed(1)+'×'}
 const lyQ=()=>{if(!lyq)lyq=requestAnimationFrame(()=>{lyq=0;lyDraw()})};
 async function lyOpen(t){lyT=t;const k=++lyK;$('#lyC').classList.toggle('on',t==='c');$('#lyB').classList.toggle('on',t==='b');
  const im=await loadImg(t==='c'?songs[cur]&&songs[cur].cover:bgSrc);if(k!==lyK)return;LY.img=im;
@@ -777,13 +845,94 @@ function rpClose(){rpEl.classList.remove('on')}
 function rpSet(p,eta,label){p=Math.max(0,Math.min(1,p||0));$('#rpb').style.width=p*100+'%';$('#rpp').textContent=Math.floor(p*100)+'%';$('#rpe').textContent=label||(eta==null?'Menghitung…':'Sisa ± '+fmtE(eta))}
 $('#rpc').onclick=()=>{RC=1;$('#rpc').disabled=true;$('#rpe').textContent='Membatalkan…'};
 
+/* ===== Video untuk cover & background =====
+   Cover  : <video> native di atas gambar cover (decode hardware, tanpa canvas, tanpa filter).
+   Backgr.: frame video digambar ke kanvas mini (72x128) lalu diperbesar GPU → blur "gratis",
+            tanpa filter CSS live. Video hanya berjalan saat lagu diputar & halaman terlihat. */
+const artV=$('#artV'),artW=$('#artVw'),TW=72,TH=128,TF=['blur(1.6px) brightness(.92)','blur(4.2px) saturate(1.5)'];
+let BV=null,BVR=null,CVR=null,TS=null,bvRun=0,bvLT=0,bvLF=-1;
+const isVid=f=>(f.type||'').startsWith('video/')||/\.(mp4|m4v|mov|webm|mkv|3gp|ogv)$/i.test(f.name||'');
+const mkVid=()=>{const v=document.createElement('video');v.muted=v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.disablePictureInPicture=true;v.disableRemotePlayback=true;return v};
+const relV=v=>{if(v){try{v.pause()}catch(e){}v.removeAttribute('src');v.load()}};
+const vidReady=(v,ms)=>new Promise(r=>{if(v.readyState>=2&&v.videoWidth)return r(true);const f=ok=>{clearTimeout(t);v.onloadeddata=v.onerror=null;r(ok)},t=setTimeout(()=>f(false),ms||8000);v.onloadeddata=()=>f(!!v.videoWidth);v.onerror=()=>f(false)});
+async function vidPoster(v){
+  try{const d=v.duration;if(isFinite(d)&&d>.2){await new Promise(r=>{const t=setTimeout(r,1500);v.onseeked=()=>{clearTimeout(t);r()};v.currentTime=Math.min(.1,d/2)});v.onseeked=null}}catch(e){}
+  const w=v.videoWidth,h=v.videoHeight;if(!w||!h)return null;
+  const k=Math.min(1,1024/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);return toB(c,.9)}
+const tinyPair=()=>[0,1].map(()=>{const c=document.createElement('canvas');c.width=TW;c.height=TH;return c});
+/* 1x drawImage(video) → TS, lalu turunan blur dari kanvas mini (murah). Underlay 1.3x menutup tepi blur. */
+function tinyPaint(cs,v,l){
+  const vw=v.videoWidth,vh=v.videoHeight;if(!vw||!vh||v.readyState<2)return;
+  if(!TS){TS=document.createElement('canvas');TS.width=TW;TS.height=TH}
+  l=l||{x:.5,y:.5,z:1};
+  const g=TS.getContext('2d'),sc=Math.max(TW/vw,TH/vh)*(l.z||1),dw=vw*sc,dh=vh*sc;
+  g.drawImage(v,(TW-dw)*l.x,(TH-dh)*l.y,dw,dh);
+  for(let i=0;i<2;i++){const x=cs[i].getContext('2d');x.filter=TF[i];x.drawImage(TS,-TW*.15,-TH*.15,TW*1.3,TH*1.3);x.drawImage(TS,0,0)}
+  cs.ok=1}
+const BVC=()=>{const c=BVR||(BV&&BV.c);return c&&c.ok?c:null};
+function placeArtV(l){
+  if(!artW.classList.contains('on'))return;const w=artV.videoWidth,h=artV.videoHeight;if(!w||!h)return;
+  l=l||{x:.5,y:.5,z:1};const sc=Math.max(1/w,1/h)*(l.z||1),dw=w*sc,dh=h*sc,s=artV.style;
+  s.width=dw*100+'%';s.height=dh*100+'%';s.left=(1-dw)*l.x*100+'%';s.top=(1-dh)*l.y*100+'%'}
+artV.addEventListener('loadedmetadata',()=>{const s=songs[cur];placeArtV(s&&s.lay)});
+function mountCV(s){
+  if(s&&s.coverVUrl){
+    if(artV.dataset.u!==s.coverVUrl){artV.dataset.u=s.coverVUrl;artV.src=s.coverVUrl;artV.load()}
+    artW.classList.add('on');placeArtV(s.lay);vidSync()
+  }else{
+    artW.classList.remove('on');
+    if(artV.dataset.u){artV.pause();artV.removeAttribute('src');artV.load();delete artV.dataset.u}
+  }}
+function clearCoverVideo(s){if(!s||!s.coverVUrl)return;const u=s.coverVUrl;s.coverV=null;s.coverVUrl=null;if(songs[cur]===s)mountCV(s);URL.revokeObjectURL(u)}
+async function setCoverVideo(s,f){
+  const url=URL.createObjectURL(f),pv=mkVid();pv.src=url;
+  const ok=await vidReady(pv),pb=ok&&await vidPoster(pv);relV(pv);
+  if(!pb){URL.revokeObjectURL(url);return toast('Video tidak bisa dibuka')}
+  clearCoverVideo(s);
+  s.cover=pb;s.coverV=f;s.coverVUrl=url;s.lay=null;
+  mountCV(s);lyShow('c');toast('Cover video diganti');bakeCover(s);save(s)}
+function clearBgVideo(){
+  if(!BV)return;const b=BV;BV=null;b.c.forEach(c=>c.remove());relV(b.v);b.v.remove();URL.revokeObjectURL(b.url)}
+async function setBgVideo(f){
+  const url=URL.createObjectURL(f),v=mkVid();v.src=url;
+  const ok=await vidReady(v),pb=ok&&await vidPoster(v);
+  if(!pb){relV(v);URL.revokeObjectURL(url);return toast('Video tidak bisa dibuka')}
+  clearBgVideo();
+  v.className='hv';document.body.append(v);
+  BV={v,url,lay:{x:.5,y:.5,z:1},c:tinyPair()};
+  BV.c.forEach((c,i)=>{c.className='bvc';(i?$('#gbg'):$('#bg')).append(c)});
+  $('#bg').classList.remove('img');$('#gbg').classList.remove('img');
+  v.addEventListener('playing',bvKick);
+  bgSrc=pb;bgLay=null;lyShow('b');toast('Background video diganti');try{const pi=new Image();pi.onload=()=>{bgImg=pi;setTint()};pi.src=URL.createObjectURL(pb)}catch(e){}
+  tinyPaint(BV.c,v,BV.lay);vidSync()}
+function bvKick(){if(bvRun||!BV)return;bvRun=1;requestAnimationFrame(bvLoop)}
+function bvLoop(now){
+  if(!BV||BV.v.paused||OFF||document.hidden){bvRun=0;return}
+  if(now-bvLT>=(LOW?48:30)&&BV.v.currentTime!==bvLF){bvLT=now;bvLF=BV.v.currentTime;tinyPaint(BV.c,BV.v,BV.lay)}
+  requestAnimationFrame(bvLoop)}
+function vidSync(){
+  const on=!a.paused&&!document.hidden&&!OFF;
+  for(const v of [artV,BV&&BV.v]){if(!v||!v.getAttribute('src'))continue;if(on){if(v.paused)v.play().catch(()=>{})}else if(!v.paused)v.pause()}
+  if(on&&BV)bvKick()}
+['play','pause','ended','emptied'].forEach(n=>a.addEventListener(n,vidSync));
+document.addEventListener('visibilitychange',vidSync);
+/* Render cepat: video dibuka terpisah (tidak mengganggu tampilan live) & di-seek per frame */
+async function openRV(url){const v=mkVid();v.loop=false;v.src=url;if(!await vidReady(v,8000)){relV(v);return null}return v}
+function seekQ(v,t){
+  const d=v.duration;if(!d||!isFinite(d))return Promise.resolve();
+  t=Math.min(d-.001,Math.floor((t%d)*30)/30);if(Math.abs(v.currentTime-t)<.001)return Promise.resolve();
+  return new Promise(r=>{let n=0;const f=()=>{if(n++)return;v.removeEventListener('seeked',f);clearTimeout(to);r()},to=setTimeout(f,800);v.addEventListener('seeked',f);v.currentTime=t})}
+
 /* @@F7-CHANGELOG-START ==========================================================
    ATURAN: setiap ada update fitur, WAJIB naikkan APP_VER dan ganti isi APP_NEW.
    Popup saat aplikasi dibuka membaca blok ini otomatis. Jangan hapus penanda START/END.
    ================================================================================ */
-const APP_NAME='F7MusicPlayer',APP_VER='1.2.2',APP_NEW=[
- 'Render video kini menampilkan popup progres (persen, sisa waktu) dan bisa dibatalkan',
- 'Atur foto cover/background lebih cepat saat pertama kali memasukkan foto'
+const APP_NAME='F7MusicPlayer',APP_VER='1.4.2',APP_NEW=[
+ 'Warna kaca player kini menyesuaikan warna background; slider Blur kaca: makin kecil makin transparan',
+ 'Volume tidak lagi memengaruhi hasil render; foto, judul, dan artis tidak hilang saat memasukkan lagu baru',
+ 'Slider Studio: Leburan cover (0 = mati) dan Blur kaca',
+ 'Perbaikan render 1080p/60fps yang macet di 100%: ukuran video lebih hemat, penyimpanan bertahap dengan progres, dan otomatis turun ke 30fps bila encoder HP macet'
 ];
 /* @@F7-CHANGELOG-END */
 /* --- Status server (popup awal): hanya 1 request HEAD ke halaman ini, tidak lewat service worker --- */
